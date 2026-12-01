@@ -94,13 +94,21 @@ def limpiar_avance(b):
     corto = lambda s, n: re.sub(r"[^\w.\-]", "", str(s))[:n]
     hechos = b.get("hechos") if isinstance(b.get("hechos"), list) else []
     intentos = b.get("intentos") if isinstance(b.get("intentos"), dict) else {}
+    grupo = b.get("grupo") if isinstance(b.get("grupo"), list) else []
     rep = b.get("repaso") if isinstance(b.get("repaso"), dict) else None
+    if rep:   # el mejor intento del repaso, cuántas veces lo hizo y qué preguntas (nº en PREGUNTAS) falló
+        fall = rep.get("falladas") if isinstance(rep.get("falladas"), list) else []
+        rep = {"aciertos": int(rep.get("aciertos", 0)), "total": max(1, int(rep.get("total", 0))),
+               "n": min(int(rep.get("n") or 1), 999),
+               "falladas": sorted({q for q in fall[:60] if isinstance(q, int) and 0 < q < 100})}
     return {
         "hechos": sorted({corto(h, 6) for h in hechos[:60]}),
+        "grupo": sorted({corto(h, 6) for h in grupo[:60]}),
         "intentos": {corto(k, 6): min(int(v), 99) for k, v in list(intentos.items())[:60]
                      if isinstance(v, (int, float))},
         "bloque": corto(b.get("bloque") or "", 10),
-        "repaso": {"aciertos": int(rep.get("aciertos", 0)), "total": int(rep.get("total", 0))} if rep else None,
+        "repaso": rep,
+        "abierta": re.sub(r"\s+", " ", str(b.get("abierta") or "")).strip()[:500],   # 4.3; el panel la escapa
         "integ": limpiar_integ(b.get("integ")),
         "v": re.sub(r"\D", "", str(b.get("v") or ""))[:14],
         "t": time.time(),
@@ -121,8 +129,10 @@ def resueltos_grupo(sala, yo):
             a = por_id.get(i)
             if i == yo or not a:
                 continue
-            for h in (a.get("avance") or {}).get("hechos", []):
-                hechos.setdefault(h, a["nombre"])
+            av = a.get("avance") or {}
+            for h in av.get("hechos", []):
+                if h not in av.get("grupo", []):   # se atribuye a quien lo resolvió, no a quien lo recibió
+                    hechos.setdefault(h, a["nombre"])
         out[k] = hechos
     return out
 
@@ -169,7 +179,7 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             n = int(self.headers.get("Content-Length") or 0)
-            if n > 4096:
+            if n > 8192:                            # el avance trae la respuesta abierta (hasta 500 letras)
                 return self.responder(413, {"error": "demasiado grande"})
             body = json.loads(self.rfile.read(n) or b"{}")
         except (ValueError, TypeError):
@@ -253,6 +263,12 @@ def _test():
     av = limpiar_avance({"hechos": ["0.1", "<x>", "0.1"], "intentos": {"1.1": 3, "z": "no"},
                          "bloque": "b1", "repaso": {"aciertos": 5, "total": 12}})
     assert av["hechos"] == ["0.1", "x"] and av["intentos"] == {"1.1": 3} and av["repaso"]["total"] == 12
+    av = limpiar_avance({"grupo": ["1.1"], "abierta": " a\n b " * 300,
+                         "repaso": {"aciertos": 9, "total": 30, "n": 3, "falladas": [4, 4, "x", 500, 7]}})
+    assert av["grupo"] == ["1.1"] and len(av["abierta"]) == 500 and av["repaso"]["falladas"] == [4, 7]
+    s = {"alumnos": [{"id": "a", "nombre": "Ana", "avance": {"hechos": ["2.1"], "grupo": ["2.1"]}},
+                     {"id": "b", "nombre": "Luis"}], "grupos": {"3": [["a", "b"]]}}
+    assert resueltos_grupo(s, "b") == {"3": {}}   # Ana lo recibió de otro: no se le atribuye
     s = {"alumnos": [{"id": "a", "nombre": "Ana", "avance": {"hechos": ["1.1"]}}, {"id": "b", "nombre": "Luis"},
                      {"id": "c", "nombre": "Sara", "avance": {"hechos": ["1.2"]}}],
          "grupos": {"2": [["a", "b"], ["c"]], "4": [["a", "b", "c"]]}}

@@ -845,7 +845,7 @@ details.sol.bloqueada > summary{color:var(--muted); cursor:not-allowed}
       <h3>La montaña con niebla (simulador)</h3>
       <span class="chip" data-chip="2.3">pendiente</span>
     </div>
-    <p class="ex-text">Mueve <b>η</b> y baja la montaña. Observa la trayectoria roja sobre <code>f(x) = x²</code> y fíjate en qué casos el paso <b>rebota</b> o se <b>aleja</b> del fondo.</p>
+    <p class="ex-text">Mueve <b>η</b> y baja la montaña. Observa la trayectoria roja sobre <code>f(x) = x²</code> y fíjate en qué casos el paso <b>rebota</b> (salta de un lado al otro, pero igual llega al fondo) y en cuáles se <b>aleja</b> (cada salto es más grande y nunca llega).</p>
     <div class="widget">
       <div class="widget-bar">
         <label class="field">η = <input type="range" id="gd-eta" min="0.01" max="1.2" step="0.01" value="0.1"></label>
@@ -867,7 +867,7 @@ details.sol.bloqueada > summary{color:var(--muted); cursor:not-allowed}
       </div>
     </div>
     <div class="ex-actions">
-      <label class="field">La η que <b>se aleja</b> del fondo es η = <input type="number" id="in-2.3" step="0.01" value=""></label>
+      <label class="field">Escribe una η con la que x <b>se aleja</b> cada vez más del fondo (no basta con que rebote): η =<input type="number" id="in-2.3" step="0.01" value=""></label>
       <button class="btn check" data-check="2.3">Comprobar</button>
       <button class="btn ghost" data-hint="2.3">Pista</button>
     </div>
@@ -2408,6 +2408,8 @@ const CHECKS = {
     const v = num("in-2.3");
     if (v === null) return { ok: false, msg: "Escribe el valor de η." };
     if (v > 1.0) return { ok: true, msg: "Correcto: con <b>η = " + v + "</b> el error se multiplica por (1 − 2η) y su valor absoluto crece: la pendiente se aleja del fondo. (Con η = 1 el error no cambia: la neurona da vueltas clavada.)" };
+    if (v === 1) return { ok: false, msg: "Con η = 1 x salta de 5 a −5 y vuelve, siempre igual: no llega, pero tampoco se aleja. Prueba un poco más." };
+    if (v > 0.5) return { ok: false, msg: "Con η = " + v + " el paso <b>rebota</b>, pero cada salto es más chico y termina en el fondo: no se aleja. Busca una η con la que los saltos crezcan." };
     return { ok: false, msg: "Ese valor no diverge. Con f(x) = x² el error se multiplica por (1 − 2η): se aleja solo cuando η > 1. Prueba en el simulador con 0.9 (oscila) y con 1.05 (se aleja)." };
   },
   "2.4": () => {
@@ -2574,7 +2576,7 @@ const PREGUNTAS = [
   { t: "op", q: "La regla de aprendizaje del perceptrón, w ← w + η(y − ŷ)·x…", o: ["solo mueve los pesos de las entradas encendidas cuando hay error", "cambia todos los pesos en cada ejemplo", "solo funciona con entradas binarias", "necesita un learning rate constante"], a: 0, e: "Si acierta, el error es 0 y no cambia nada." },
   { t: "op", q: "La regla de Rosenblatt y la regla del gradiente se parecen en que…", o: ["las dos empujan los pesos en la dirección que reduce el error", "las dos usan la misma fórmula", "las dos necesitan una capa oculta", "las dos convergen siempre"], a: 0, e: "La diferencia es que el gradiente sabe «cuánto» se falló." }
 ];
-const Q = { lista: [], i: 0, sel: [], aciertos: 0, t: null, resto: 600, activo: false, };
+const Q = { lista: [], i: 0, sel: [], falladas: [], aciertos: 0, t: null, resto: 600, activo: false, };
 function mezclar(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x; }
   return a;
@@ -2615,7 +2617,7 @@ function calificar() {
     Q.sel[Q.i] = resp;
     $$("#q-inputs input[name='qop']").forEach(function (r) { r.disabled = true; });
   }
-  if (ok) Q.aciertos++;
+  if (ok) Q.aciertos++; else Q.falladas.push(PREGUNTAS.indexOf(p) + 1);
   $$("#q-inputs .opt").forEach(function (o) { o.classList.add("locked"); });
   const fb = document.createElement("div");
   fb.className = "fb show " + (ok ? "good" : "bad");
@@ -2632,6 +2634,10 @@ function terminarQuiz() {
   Q.activo = false;
   const nota = Math.round(Q.aciertos / Q.lista.length * 100);
   ST.quiz = { aciertos: Q.aciertos, total: Q.lista.length, nota: nota };
+  // para el docente: el mejor intento (a igual nota, el más largo), con las preguntas que falló, y cuántas veces lo hizo
+  const m = ST.quizMejor, nuevo = { aciertos: Q.aciertos, total: Q.lista.length, falladas: Q.falladas.slice() };
+  if (!m || nota > Math.round(m.aciertos / m.total * 100) || (nota === Math.round(m.aciertos / m.total * 100) && nuevo.total > m.total)) ST.quizMejor = nuevo;
+  ST.quizN = (ST.quizN || 0) + 1;
   guardar(); pintarTarjeta();
   const r = $("#q-result"); r.hidden = false;
   r.innerHTML = "<h3 style='font-size:19px;margin-bottom:6px'>Tu repaso: " + Q.aciertos + " de " + Q.lista.length + " (" + nota + " %)</h3>"
@@ -2645,7 +2651,7 @@ function terminarQuiz() {
 function iniciarQuiz() {
   const cant = parseInt(($("#q-cant") || {}).value || 12, 10);
   Q.lista = mezclar(PREGUNTAS.slice()).slice(0, cant);
-  Q.i = 0; Q.aciertos = 0; Q.sel = []; Q.activo = true;
+  Q.i = 0; Q.aciertos = 0; Q.sel = []; Q.falladas = []; Q.activo = true;
   $("#q-score").textContent = "0 correctas";
   $("#q-start").textContent = "Empezar de nuevo";
   pintarPregunta();
@@ -3039,9 +3045,12 @@ function enviarAvance() {
   api("avance", {
     id: ST.yo.id,
     hechos: Object.keys(ST.done).filter(function (k) { return ST.done[k]; }),
+    grupo: Object.keys(ST.porGrupo || {}),
     intentos: ST.intentos || {},
     bloque: BLOQUE_ACTUAL,
-    repaso: ST.quiz ? { aciertos: ST.quiz.aciertos, total: ST.quiz.total } : null,
+    repaso: ST.quizMejor ? Object.assign({ n: ST.quizN || 1 }, ST.quizMejor)
+      : ST.quiz ? { aciertos: ST.quiz.aciertos, total: ST.quiz.total } : null,
+    abierta: (ST.abierta || "").slice(0, 500),
     integ: ST.integ || null,
     v: LAB_VERSION
   }).catch(function () { });
@@ -3088,13 +3097,24 @@ function pintarAvance() {
     h += "<tr style='" + (inactivo ? "opacity:.55" : "") + "'><td><b>" + esc(f.a.nombre) + "</b>"
       + (vieja ? "<br><span style='color:#be123c;font-size:12px;font-weight:600'>⚠ página vieja: que recargue (F5)</span>" : "") + "</td>"
       + "<td>" + (f.av ? (NOMBRE_BLOQUE[f.av.bloque] || "—") : "—") + "</td>"
-      + "<td style='min-width:130px'><div style='display:flex;align-items:center;gap:6px'><div style='flex:1;height:7px;border-radius:4px;background:var(--line)'><div style='height:7px;border-radius:4px;background:var(--accent);width:" + Math.round(f.n / T * 100) + "%'></div></div><span class='n'>" + f.n + "/" + T + "</span></div></td>"
+      + "<td style='min-width:130px'><div style='display:flex;align-items:center;gap:6px'><div style='flex:1;height:7px;border-radius:4px;background:var(--line)'><div style='height:7px;border-radius:4px;background:var(--accent);width:" + Math.round(f.n / T * 100) + "%'></div></div><span class='n'>" + f.n + "/" + T + "</span></div>"
+      + (f.av && f.av.grupo && f.av.grupo.length ? "<span style='font-size:12px;color:var(--muted)'>" + (f.n - f.av.grupo.length) + " propios · " + f.av.grupo.length + " del grupo</span>" : "") + "</td>"
       + "<td>" + (f.trabado.length ? "<span style='color:#be123c;font-weight:600'>" + esc(f.trabado.join(", ")) + "</span>" : "—") + "</td>"
-      + "<td>" + (f.av && f.av.repaso ? f.av.repaso.aciertos + "/" + f.av.repaso.total : "—") + "</td>"
+      + "<td>" + (f.av && f.av.repaso ? "<b>" + f.av.repaso.aciertos + "/" + f.av.repaso.total + "</b> (" + Math.round(f.av.repaso.aciertos / f.av.repaso.total * 100) + " %)"
+        + (f.av.repaso.n > 1 ? "<br><span style='font-size:12px;color:var(--muted)'>mejor de " + f.av.repaso.n + " intentos</span>" : "") : "—") + "</td>"
       + "<td>" + textoAtencion(f.av && f.av.integ) + "</td>"
       + "<td>" + (f.seg === null ? "sin datos" : hace(f.seg)) + "</td></tr>";
   });
-  h += "</table></div><p class='note'>«Trabado en»: falló 2 veces o más y todavía no lo resolvió. En gris: sin actividad hace más de 2 min. «Atención»: salidas de la pestaña (y tiempo fuera), pegados y copias bloqueados, extensiones detectadas y bloqueador de anuncios.</p>";
+  h += "</table></div><p class='note'>«Trabado en»: falló 2 veces o más y todavía no lo resolvió. En gris: sin actividad hace más de 2 min. «Atención»: salidas de la pestaña (y tiempo fuera), pegados y copias bloqueados, extensiones detectadas y bloqueador de anuncios. «Propios»: los que resolvió él; «del grupo»: los que le marcó un compañero.</p>";
+  // preguntas del repaso que más se fallaron (en el mejor intento de cada uno)
+  const fallos = {};
+  filas.forEach(function (f) { ((f.av && f.av.repaso && f.av.repaso.falladas) || []).forEach(function (q) { (fallos[q] = fallos[q] || []).push(f.a.nombre); }); });
+  const top = Object.keys(fallos).sort(function (a, b) { return fallos[b].length - fallos[a].length; }).slice(0, 8);
+  if (top.length) h += "<h4 style='margin:16px 0 6px'>Preguntas del repaso más falladas</h4><table class='acta'><tr><th>Pregunta</th><th>Fallaron</th></tr>"
+    + top.map(function (q) { const p = PREGUNTAS[q - 1]; return "<tr><td>" + (p ? p.q : "Pregunta " + q) + "</td><td>" + fallos[q].length + ": " + esc(fallos[q].join(", ")) + "</td></tr>"; }).join("") + "</table>";
+  const ab = filas.filter(function (f) { return f.av && f.av.abierta; });
+  if (ab.length) h += "<h4 style='margin:16px 0 6px'>Respuestas abiertas (4.3)</h4><table class='acta'><tr><th>Alumno</th><th>Respuesta</th></tr>"
+    + ab.map(function (f) { return "<tr><td><b>" + esc(f.a.nombre) + "</b></td><td>" + esc(f.av.abierta) + "</td></tr>"; }).join("") + "</table>";
   $("#doc-avance").innerHTML = h;
   const r = $("#doc-reloj"); if (r) r.textContent = "· actualizado " + new Date().toLocaleTimeString().slice(0, 5);
 }
