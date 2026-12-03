@@ -1,8 +1,8 @@
 /* Service worker del laboratorio: la página funciona sin internet una vez abierta.
-   - La página (/) va por la red primero, para que siempre llegue la última versión; sin red, la copia guardada.
+   - Las páginas (/ y /laboratorio.html) van por la red primero, para que siempre llegue la última versión; sin red, la copia guardada.
    - Fuentes e iconos: de la caché (no cambian).
    - /api/ (registro y grupos) nunca se guarda: siempre en vivo. */
-const CACHE = "lab-v1";
+const CACHE = "lab-v2";
 const BASE = ["./", "manifest.json", "fuentes/outfit-latin.woff2", "fuentes/jetbrains-mono-latin.woff2",
   "iconos/icono-192.png", "iconos/icono-512.png"];
 
@@ -24,9 +24,9 @@ self.addEventListener("fetch", e => {
   if (req.mode === "navigate") {
     // la página: red primero (con lo nuevo), y si no hay red, la última guardada
     e.respondWith(fetch(req).then(r => {
-      if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put("./", copia)); }
+      if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(req, copia)); }
       return r;
-    }).catch(() => caches.match("./")));
+    }).catch(() => caches.match(req).then(hit => hit || caches.match("./"))));
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {

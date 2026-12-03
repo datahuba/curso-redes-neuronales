@@ -19,12 +19,17 @@ import threading
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs
 
 CLAVE = os.environ.get("LAB_CLAVE", "")
 DATOS = os.environ.get("LAB_DATOS", "salas.json")
 TAMANOS = (2, 3, 4)
 MAX_ALUMNOS = 200
 LOCK = threading.Lock()
+# Examen (prueba Noxis): examen.json y los archivos de la Parte B, fuera de la carpeta web.
+EXAMEN_DIR = os.environ.get("LAB_EXAMEN", "examen")
+ARCHIVOS_B = ("b1_red_xor.py", "b2_probar_mini_noxis.py")
+DUR_A, DESCANSO, DUR_B, GRACIA = 75 * 60, 10 * 60, 100 * 60, 20   # gracia: lo que estaba en camino al cerrar la A
 
 
 # ---------------------------------------------------------------- reparto
@@ -147,6 +152,52 @@ def vista(sala):
             "grupos": grupos, "armado": sala["armado"]}
 
 
+# ---------------------------------------------------------------- examen
+def fase_examen(h, ahora):
+    """espera → A → descanso → B → fin, según el horario que fija el docente desde el panel."""
+    if not h:
+        return "espera"
+    for f, hasta in (("A", "a_fin"), ("descanso", "b_inicio"), ("B", "b_fin")):
+        if ahora < h[hasta]:
+            return f
+    return "fin"
+
+
+def control_examen(h, accion, ahora):
+    if accion == "empezar":                          # abre la Parte A ahora: 75 min + 10 de descanso + 100 de B
+        a_fin = ahora + DUR_A
+        return {"a_inicio": ahora, "a_fin": a_fin, "b_inicio": a_fin + DESCANSO, "b_fin": a_fin + DESCANSO + DUR_B}
+    if not h:
+        raise ValueError("Primero empieza la Parte A.")
+    h = dict(h)
+    if accion in ("mas5", "menos5"):                 # corre lo que falta del horario, no lo ya pasado
+        d = 300 if accion == "mas5" else -300
+        for k in ("a_fin", "b_inicio", "b_fin"):
+            if h[k] > ahora:
+                h[k] = max(ahora, h[k] + d)
+    elif accion == "abrir_b":                        # salta el resto de la A y el descanso
+        h["a_fin"] = min(h["a_fin"], ahora)
+        h["b_inicio"], h["b_fin"] = ahora, max(h["b_fin"], ahora + 30 * 60)
+    elif accion == "terminar":
+        for k in ("a_fin", "b_inicio", "b_fin"):
+            h[k] = min(h[k], ahora)
+    else:
+        raise ValueError("acción desconocida")
+    return h
+
+
+def leer_examen():
+    with open(os.path.join(EXAMEN_DIR, "examen.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def limpiar_respuesta(b):
+    q = int(b.get("q"))
+    if not 1 <= q <= 20:
+        raise ValueError
+    return str(q), str(b.get("texto") or "")[:2500]
+
+
 # ---------------------------------------------------------------- HTTP
 class H(BaseHTTPRequestHandler):
     server_version = "lab-grupos"
@@ -168,6 +219,8 @@ class H(BaseHTTPRequestHandler):
         return s or "general"
 
     def do_GET(self):
+        if self.path.startswith("/api/examen"):
+            return self.get_examen()
         if not self.path.startswith("/api/sala"):
             return self.responder(404, {"error": "no existe"})
         q = dict(p.split("=", 1) for p in self.path.partition("?")[2].split("&") if "=" in p)
@@ -175,6 +228,38 @@ class H(BaseHTTPRequestHandler):
         with LOCK:
             sala = cargar().get(sid) or sala_nueva()
         self.responder(200, {**vista(sala), "grupo": resueltos_grupo(sala, q.get("id", ""))})
+
+    def get_examen(self):
+        ruta, _, qs = self.path.partition("?")
+        q = {k: v[0] for k, v in parse_qs(qs).items()}
+        ahora = time.time()
+        with LOCK:
+            sala = cargar().get(self.sala_id(q.get("sala"))) or sala_nueva()
+        h = sala.get("examen")
+        f = fase_examen(h, ahora)
+        if ruta == "/api/examen/archivo":
+            nombre = q.get("n", "")
+            if nombre not in ARCHIVOS_B:
+                return self.responder(404, {"error": "no existe"})
+            if f not in ("B", "fin"):
+                return self.responder(403, {"error": "La Parte B todavía no empezó."})
+            with open(os.path.join(EXAMEN_DIR, nombre), "rb") as fh:
+                b = fh.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/x-python; charset=utf-8")
+            self.send_header("Content-Disposition", f'attachment; filename="{nombre}"')
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            return self.wfile.write(b)
+        yo = next((a for a in sala["alumnos"] if a["id"] == q.get("id")), None)
+        out = {"fase": f, "horario": h, "ahora": ahora, "resp": ((yo or {}).get("examen") or {}).get("resp", {})}
+        if f == "A":
+            ex = leer_examen()
+            out.update(intro_a=ex["intro_a"], preguntas=ex["preguntas"])
+        elif f in ("B", "fin"):
+            out.update(parte_b=leer_examen()["parte_b"], archivos=ARCHIVOS_B)
+        self.responder(200, out)
 
     def do_POST(self):
         try:
@@ -186,7 +271,8 @@ class H(BaseHTTPRequestHandler):
             return self.responder(400, {"error": "json inválido"})
         sid = self.sala_id(body.get("sala"))
         ruta = self.path.split("?")[0]
-        docente = ruta in ("/api/armar", "/api/reiniciar", "/api/quitar", "/api/panel")
+        docente = ruta in ("/api/armar", "/api/reiniciar", "/api/quitar", "/api/panel",
+                           "/api/examen/control", "/api/examen/panel")
         if docente and (not CLAVE or body.get("clave") != CLAVE):
             return self.responder(403, {"error": "clave incorrecta"})
         with LOCK:
@@ -197,6 +283,36 @@ class H(BaseHTTPRequestHandler):
             if ruta == "/api/panel":                # docente: lista + avance de cada alumno
                 return self.responder(200, {**vista(sala), "avance": {a["id"]: a.get("avance") for a in sala["alumnos"]},
                                             "ahora": time.time()})
+            if ruta == "/api/examen/panel":         # docente: horario + respuestas de cada uno
+                ahora = time.time()
+                return self.responder(200, {"fase": fase_examen(sala.get("examen"), ahora), "horario": sala.get("examen"),
+                                            "ahora": ahora, "alumnos": [{"id": a["id"], "nombre": a["nombre"],
+                                                                         "examen": a.get("examen")} for a in sala["alumnos"]]})
+            if ruta == "/api/examen/control":
+                try:
+                    sala["examen"] = control_examen(sala.get("examen"), body.get("accion"), time.time())
+                except ValueError as e:
+                    return self.responder(400, {"error": str(e)})
+                guardar(salas)
+                return self.responder(200, {"fase": fase_examen(sala["examen"], time.time()), "horario": sala["examen"]})
+            if ruta == "/api/examen/guardar":       # alumno: una respuesta de la Parte A (solo con la A abierta)
+                yo = next((a for a in sala["alumnos"] if a["id"] == str(body.get("id") or "")), None)
+                if not yo:
+                    return self.responder(404, {"error": "no registrado"})
+                h = sala.get("examen")
+                if fase_examen(h, time.time() - GRACIA) != "A" and fase_examen(h, time.time()) != "A":
+                    return self.responder(409, {"error": "La Parte A está cerrada: ya no se guardan cambios."})
+                try:
+                    k, texto = limpiar_respuesta(body)
+                    integ = limpiar_integ(body.get("integ"))
+                except (ValueError, TypeError, OverflowError):
+                    return self.responder(400, {"error": "respuesta inválida"})
+                ex = yo.setdefault("examen", {"resp": {}})
+                ex["resp"][k] = texto
+                ex["integ"] = integ or ex.get("integ")
+                ex["t"] = time.time()
+                guardar(salas)
+                return self.responder(200, {"ok": True})
             if ruta == "/api/avance":               # alumno: manda lo que lleva resuelto
                 yo = next((a for a in sala["alumnos"] if a["id"] == str(body.get("id") or "")), None)
                 if not yo:
@@ -276,6 +392,25 @@ def _test():
     assert resueltos_grupo(s, "") is None
     g = armar(list("abcdefg"), 4, random.Random(1))
     assert sorted(sum(g, [])) == list("abcdefg") and [len(x) for x in g] == [4, 3]
+    # examen: horario y fases
+    h = control_examen(None, "empezar", 1000)
+    assert [fase_examen(h, t) for t in (0, 1000, 1000 + DUR_A, 1000 + DUR_A + DESCANSO, 10 ** 6)] == \
+        ["A", "A", "descanso", "B", "fin"] and fase_examen(None, 5) == "espera"
+    h2 = control_examen(h, "mas5", 2000)
+    assert h2["a_fin"] == h["a_fin"] + 300 and h2["b_fin"] == h["b_fin"] + 300
+    h3 = control_examen(h, "abrir_b", 2000)
+    assert fase_examen(h3, 2000) == "B" and fase_examen(h3, 1999) == "A"
+    assert fase_examen(control_examen(h, "terminar", 2000), 2000) == "fin"
+    try:
+        control_examen(None, "mas5", 0); assert False
+    except ValueError:
+        pass
+    assert limpiar_respuesta({"q": "7", "texto": "x" * 9000}) == ("7", "x" * 2500)
+    for malo in ({"q": 0}, {"q": 21}, {"q": "a"}):
+        try:
+            limpiar_respuesta(malo); assert False
+        except ValueError:
+            pass
     print("ok")
 
 
