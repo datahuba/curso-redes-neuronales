@@ -29,6 +29,8 @@ LOCK = threading.Lock()
 # Examen (prueba Noxis): examen.json y los archivos de la Parte B, fuera de la carpeta web.
 EXAMEN_DIR = os.environ.get("LAB_EXAMEN", "examen")
 ARCHIVOS_B = ("b1_red_xor.py", "b2_probar_mini_noxis.py")
+ENTREGA_EXT = (".zip", ".py", ".sql", ".md", ".txt")
+ENTREGA_MAX, ENTREGA_ARCHIVOS = 15 * 1024 * 1024, 15     # por archivo y por alumno
 DUR_A, DESCANSO, DUR_B, GRACIA = 75 * 60, 10 * 60, 100 * 60, 20   # gracia: lo que estaba en camino al cerrar la A
 
 
@@ -191,6 +193,17 @@ def leer_examen():
         return json.load(f)
 
 
+def dir_entregas(sid, aid):
+    return os.path.join(os.path.dirname(os.path.abspath(DATOS)), "entregas", sid, re.sub(r"[^a-f0-9]", "", aid))
+
+
+def nombre_archivo(n):
+    """Nombre seguro y con extensión permitida, o None."""
+    n = os.path.basename(str(n or "").replace("\\", "/")).strip()
+    n = re.sub(r"[^\w.\-]", "_", n)[:80].lstrip(".")
+    return n if n.lower().endswith(ENTREGA_EXT) else None
+
+
 def limpiar_respuesta(b):
     q = int(b.get("q"))
     if not 1 <= q <= 20:
@@ -253,7 +266,8 @@ class H(BaseHTTPRequestHandler):
             self.end_headers()
             return self.wfile.write(b)
         yo = next((a for a in sala["alumnos"] if a["id"] == q.get("id")), None)
-        out = {"fase": f, "horario": h, "ahora": ahora, "resp": ((yo or {}).get("examen") or {}).get("resp", {})}
+        mio = (yo or {}).get("examen") or {}
+        out = {"fase": f, "horario": h, "ahora": ahora, "resp": mio.get("resp", {}), "entrega": mio.get("entrega", {})}
         if f == "A":
             ex = leer_examen()
             out.update(intro_a=ex["intro_a"], preguntas=ex["preguntas"])
@@ -261,7 +275,44 @@ class H(BaseHTTPRequestHandler):
             out.update(parte_b=leer_examen()["parte_b"], archivos=ARCHIVOS_B)
         self.responder(200, out)
 
+    def post_entrega(self):
+        """Parte B: el alumno sube un archivo (cuerpo crudo; sala, id y nombre en cabeceras)."""
+        from urllib.parse import unquote
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        if not 0 < n <= ENTREGA_MAX:
+            return self.responder(413, {"error": "El archivo está vacío o pasa de 15 MB."})
+        datos = self.rfile.read(n)
+        nombre = nombre_archivo(unquote(self.headers.get("X-Archivo") or ""))
+        if not nombre:
+            return self.responder(400, {"error": "Solo se aceptan .zip, .py, .sql, .md o .txt."})
+        sid, aid = self.sala_id(self.headers.get("X-Sala")), str(self.headers.get("X-Id") or "")
+        with LOCK:
+            salas = cargar()
+            sala = salas.get(sid) or sala_nueva()
+            yo = next((a for a in sala["alumnos"] if a["id"] == aid), None)
+            if not yo:
+                return self.responder(404, {"error": "no registrado"})
+            h = sala.get("examen")
+            if "B" not in (fase_examen(h, time.time()), fase_examen(h, time.time() - 10 * 60)):
+                return self.responder(409, {"error": "La entrega se abre con la Parte B y cierra 10 min después del final."})
+            ex = yo.setdefault("examen", {"resp": {}})
+            lista = ex.setdefault("entrega", {})
+            if nombre not in lista and len(lista) >= ENTREGA_ARCHIVOS:
+                return self.responder(409, {"error": "Máximo 15 archivos: mejor súbelos en un .zip."})
+            d = dir_entregas(sid, aid)
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, nombre), "wb") as f:
+                f.write(datos)
+            lista[nombre] = {"bytes": n, "t": time.time()}
+            guardar(salas)
+            return self.responder(200, {"entrega": lista})
+
     def do_POST(self):
+        if self.path.split("?")[0] == "/api/examen/entrega":
+            return self.post_entrega()
         try:
             n = int(self.headers.get("Content-Length") or 0)
             if n > 8192:                            # el avance trae la respuesta abierta (hasta 500 letras)
@@ -272,7 +323,7 @@ class H(BaseHTTPRequestHandler):
         sid = self.sala_id(body.get("sala"))
         ruta = self.path.split("?")[0]
         docente = ruta in ("/api/armar", "/api/reiniciar", "/api/quitar", "/api/panel",
-                           "/api/examen/control", "/api/examen/panel")
+                           "/api/examen/control", "/api/examen/panel", "/api/examen/bajar")
         if docente and (not CLAVE or body.get("clave") != CLAVE):
             return self.responder(403, {"error": "clave incorrecta"})
         with LOCK:
@@ -288,6 +339,20 @@ class H(BaseHTTPRequestHandler):
                 return self.responder(200, {"fase": fase_examen(sala.get("examen"), ahora), "horario": sala.get("examen"),
                                             "ahora": ahora, "alumnos": [{"id": a["id"], "nombre": a["nombre"],
                                                                          "examen": a.get("examen")} for a in sala["alumnos"]]})
+            if ruta == "/api/examen/bajar":         # docente: un archivo entregado
+                nombre = nombre_archivo(body.get("archivo"))
+                aid = str(body.get("id") or "")
+                yo = next((a for a in sala["alumnos"] if a["id"] == aid), None)
+                if not (yo and nombre and nombre in ((yo.get("examen") or {}).get("entrega") or {})):
+                    return self.responder(404, {"error": "no existe"})
+                with open(os.path.join(dir_entregas(sid, aid), nombre), "rb") as fh:
+                    b = fh.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                return self.wfile.write(b)
             if ruta == "/api/examen/control":
                 try:
                     sala["examen"] = control_examen(sala.get("examen"), body.get("accion"), time.time())
@@ -405,6 +470,9 @@ def _test():
         control_examen(None, "mas5", 0); assert False
     except ValueError:
         pass
+    assert nombre_archivo(r"C:\x\prueba kevin.ZIP") == "prueba_kevin.ZIP"
+    assert nombre_archivo("../../etc/passwd") is None and nombre_archivo("a.exe") is None
+    assert nombre_archivo("..main.py") == "main.py" and dir_entregas("general", "../ab").endswith("ab")
     assert limpiar_respuesta({"q": "7", "texto": "x" * 9000}) == ("7", "x" * 2500)
     for malo in ({"q": 0}, {"q": 21}, {"q": "a"}):
         try:

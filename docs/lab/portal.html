@@ -54,6 +54,13 @@ textarea:disabled{background:#f5f5f3}
 .fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 details{margin:6px 0}
 [hidden]{display:none!important}
+.calc{position:sticky;top:62px;z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 16px}
+.calc input{font:14px 'JetBrains Mono',monospace;min-width:260px;flex:1}
+.calc b{font-family:'JetBrains Mono',monospace}
+body.fase-A #ex-cuerpo{-webkit-user-select:none;user-select:none}
+body.fase-A #ex-cuerpo textarea{-webkit-user-select:text;user-select:text}
+.alerta{color:#be123c;font-weight:600}
+.subida{border:2px dashed var(--line);border-radius:12px;padding:16px}
 </style>
 </head>
 <body>
@@ -214,18 +221,21 @@ function tic() {
 }
 function pintarFase() {
   const f = EX.fase, cab = $("#ex-cab"), c = $("#ex-cuerpo"), h = EX.horario;
+  document.body.className = "fase-" + f;
   tic();
   if (f === "espera") {
     cab.innerHTML = '<div class="aviso">La Parte A empieza cuando el docente lo indique. Esta página se actualiza sola: no hace falta recargar.</div>';
     c.innerHTML = '<div class="card"><h2>Cómo es el examen</h2><table><tr><th>Parte</th><th>Duración</th><th>Reglas</th><th>Puntos</th></tr>'
-      + "<tr><td>A · Teoría y cálculo</td><td>75 min</td><td>En esta página. <b>Sin IA, sin internet, sin apuntes.</b> Calculadora sí. Muestra todos los pasos.</td><td>40</td></tr>"
+      + "<tr><td>A · Teoría y cálculo</td><td>75 min</td><td>En esta página. <b>Sin IA, sin internet, sin apuntes.</b> Usa la calculadora de la página. Muestra todos los pasos.</td><td>40</td></tr>"
       + "<tr><td>Descanso</td><td>10 min</td><td></td><td></td></tr>"
-      + "<tr><td>B · Construir</td><td>100 min</td><td>Laptop. <b>IA permitida, declarada</b> en <code>IA.md</code>.</td><td>45</td></tr>"
+      + "<tr><td>B · Construir</td><td>100 min</td><td>Laptop. <b>IA permitida, declarada</b> en <code>IA.md</code>. Al final subes tus archivos aquí mismo.</td><td>45</td></tr>"
       + "<tr><td>C · Defensa oral</td><td>5 min por persona</td><td></td><td>15</td></tr></table>"
       + "<p><b>Apto:</b> 70 puntos o más, y 9/15 o más en la defensa oral, y 16/26 o más en el corrector automático de B2.</p>"
-      + '<p class="muted">Durante la Parte A no se puede pegar texto, y la página registra cada vez que sales de la pestaña.</p></div>';
+      + '<p class="muted">Durante la Parte A no se puede copiar ni pegar, y la página registra <b>cada vez que sales de la ventana</b> y cuánto tiempo (otra pestaña, otro programa, el celular a la vista…). El docente lo ve en vivo. Cierra todo lo demás antes de empezar.</p></div>';
   } else if (f === "A") {
-    cab.innerHTML = '<div class="aviso">Parte A abierta hasta las <b>' + hora(h.a_fin) + "</b>. Cada respuesta se guarda sola mientras escribes. <b>Sin IA, sin internet, sin apuntes.</b></div>";
+    cab.innerHTML = '<div class="aviso">Parte A abierta hasta las <b>' + hora(h.a_fin) + "</b>. Cada respuesta se guarda sola mientras escribes. <b>Sin IA, sin internet, sin apuntes.</b> Salir de esta ventana queda registrado.</div>"
+      + '<div class="card calc"><label for="calc">Calculadora</label><input id="calc" type="text" autocomplete="off" spellcheck="false" placeholder="ej. 1/(1+exp(-0.5))  ·  ln(0.665)  ·  2^3"><b id="calc-r"></b></div>';
+    $("#calc").addEventListener("input", e => { const r = calcular(e.target.value); $("#calc-r").textContent = r === null ? "" : "= " + r; });
     let html = '<div class="card">' + EX.intro_a, sec = "";
     for (const p of EX.preguntas) {
       if (p.seccion !== sec) { sec = p.seccion; html += '<h2 class="seccion">' + esc(sec) + "</h2>"; }
@@ -249,10 +259,52 @@ function pintarFase() {
         ? '<div class="aviso ok">Parte B abierta hasta las <b>' + hora(h.b_fin) + "</b>. Aquí sí puedes usar IA, pero anótalo en <code>IA.md</code>.</div>"
         : '<div class="aviso">Terminó el tiempo de la Parte B. Entrega tu carpeta <code>prueba_&lt;tu_nombre&gt;/</code> y espera tu turno para la defensa oral.</div>';
       const descargas = (EX.archivos || []).map(n => '<a class="btn pri" href="api/examen/archivo?sala=' + encodeURIComponent(SALA) + "&n=" + encodeURIComponent(n) + '" download>Descargar ' + esc(n) + "</a>").join(" ");
-      c.innerHTML = '<div class="card"><h2>Archivos para la Parte B</h2><p class="muted">Guárdalos en tu carpeta <code>prueba_&lt;tu_nombre&gt;/</code>.</p><div class="fila">' + descargas + "</div></div>"
+      c.innerHTML = '<div class="card"><h2>Entrega</h2><div class="subida"><p>Sube tus archivos: <code>b1_red_xor.py</code>, tu proyecto de B2 (código + <code>esquema.sql</code>) e <code>IA.md</code>. Mejor todo en <b>un .zip</b> (clic derecho en la carpeta → Enviar a → Carpeta comprimida). Puedes volver a subir: el archivo con el mismo nombre se reemplaza. Se acepta .zip, .py, .sql, .md y .txt, hasta 15 MB.</p>'
+        + '<div class="fila"><input id="archivos" type="file" multiple accept=".zip,.py,.sql,.md,.txt"><button class="pri" id="b-subir">Subir</button></div><p id="sub-fb" class="estado"></p><div id="mis-archivos"></div></div></div>'
+        + '<div class="card"><h2>Archivos para la Parte B</h2><p class="muted">Guárdalos en tu carpeta <code>prueba_&lt;tu_nombre&gt;/</code>.</p><div class="fila">' + descargas + "</div></div>"
         + '<div class="card">' + (EX.parte_b || "") + "</div>";
+      $("#b-subir").onclick = subir; pintarEntrega(EX.entrega);
     }
   }
+}
+function pintarEntrega(e) {
+  const k = Object.keys(e || {}), d = $("#mis-archivos"); if (!d) return;
+  d.innerHTML = k.length ? "<p><b>Ya entregaste:</b></p><ul>" + k.map(n => "<li><code>" + esc(n) + "</code> · " + Math.ceil(e[n].bytes / 1024) + " KB · " + hora(e[n].t) + "</li>").join("") + "</ul>"
+    : '<p class="muted">Todavía no subiste nada.</p>';
+}
+async function subir() {
+  const fs = [...$("#archivos").files], fb = $("#sub-fb");
+  if (!fs.length) { fb.textContent = "Elige al menos un archivo."; return; }
+  for (const f of fs) {
+    fb.textContent = "Subiendo " + f.name + "…";
+    try {
+      const r = await fetch("api/examen/entrega", { method: "POST", body: f, headers: { "X-Sala": SALA, "X-Id": YO.id, "X-Archivo": encodeURIComponent(f.name) } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Error " + r.status);
+      EX.entrega = j.entrega; pintarEntrega(j.entrega);
+    } catch (e) { fb.textContent = f.name + ": " + e.message; return; }
+  }
+  fb.textContent = "Listo: entrega recibida."; $("#archivos").value = "";
+}
+/* calculadora: + − * / ^ ( ), exp ln log sqrt sin cos tan, e y pi. Sin eval (la CSP no lo permite). */
+function calcular(t) {
+  const s = String(t).replace(/\s+/g, "").replace(/,/g, ".").replace(/[−–]/g, "-").replace(/[×·]/g, "*").replace(/÷/g, "/").replace(/\*\*/g, "^");
+  if (!s) return null;
+  let i = 0;
+  const F = { exp: Math.exp, ln: Math.log, log: Math.log10, sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, abs: Math.abs };
+  const suma = () => { let v = prod(); while (s[i] === "+" || s[i] === "-") v = s[i++] === "+" ? v + prod() : v - prod(); return v; };
+  const prod = () => { let v = un(); while (s[i] === "*" || s[i] === "/") v = s[i++] === "*" ? v * un() : v / un(); return v; };
+  const un = () => { if (s[i] === "-") { i++; return -un(); } if (s[i] === "+") { i++; return un(); } return pot(); };   // -2^2 = -4
+  const pot = () => { const b = at(); if (s[i] === "^") { i++; return Math.pow(b, un()); } return b; };
+  const at = () => {
+    if (s[i] === "(") { i++; const v = suma(); if (s[i++] !== ")") throw 0; return v; }
+    const m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/.exec(s.slice(i)); if (m) { i += m[0].length; return parseFloat(m[0]); }
+    const w = /^[a-z]+/i.exec(s.slice(i)); if (!w) throw 0;
+    const n = w[0].toLowerCase(); i += n.length;
+    if (n === "e") return Math.E; if (n === "pi") return Math.PI;
+    if (!F[n] || s[i] !== "(") throw 0; return F[n](at());
+  };
+  try { const v = suma(); if (i !== s.length || !isFinite(v)) return null; return +v.toPrecision(10); } catch (e) { return null; }
 }
 function rellenar(todo) {
   document.querySelectorAll("#ex-cuerpo textarea").forEach(t => {
@@ -271,15 +323,15 @@ async function guardarResp(t) {
     if (/cerrada/.test(err.message)) refrescar(); else { clearTimeout(t._g); t._g = setTimeout(() => guardarResp(t), 5000); }
   }
 }
-document.addEventListener("visibilitychange", () => {
-  if (!EX || EX.fase !== "A") return;
-  if (document.hidden) { integ.salidas++; fueraDesde = Date.now(); }
-  else if (fueraDesde) {
-    integ.fuera += Math.round((Date.now() - fueraDesde) / 1000); fueraDesde = 0;
-    const t = document.querySelector("#ex-cuerpo textarea"); if (t) guardarResp(t);   // avisa la salida al panel
-  }
+// salir de la ventana (otra pestaña, otro programa, Alt+Tab) cuenta: blur la cubre y también la pestaña oculta
+window.addEventListener("blur", () => { if (EX && EX.fase === "A" && !fueraDesde) { integ.salidas++; fueraDesde = Date.now(); } });
+window.addEventListener("focus", () => {
+  if (!fueraDesde) return;
+  integ.fuera += Math.round((Date.now() - fueraDesde) / 1000); fueraDesde = 0;
+  const t = document.querySelector("#ex-cuerpo textarea"); if (t && EX && EX.fase === "A") guardarResp(t);   // avisa la salida al panel
 });
-document.addEventListener("copy", () => { if (EX && EX.fase === "A") integ.copias++; });
+for (const ev of ["copy", "cut", "contextmenu", "dragstart"])
+  document.addEventListener(ev, e => { if (EX && EX.fase === "A") { e.preventDefault(); if (ev !== "contextmenu") integ.copias++; } });
 
 /* ---------- panel docente ---------- */
 let CLAVE = sessionStorage.getItem("examen_clave") || "", PANEL = null;
@@ -300,16 +352,28 @@ async function panel(accion) {
 function pintarPanel() {
   const d = PANEL, h = d.horario;
   $("#doc-fase").innerHTML = "<b>" + TXT_FASE[d.fase] + "</b>" + (h ? " · A: " + hora(h.a_inicio) + "–" + hora(h.a_fin) + " · B: " + hora(h.b_inicio) + "–" + hora(h.b_fin) : " · sin empezar");
-  let t = '<div class="card"><table><tr><th>Alumno</th><th>Respondidas</th><th>Salidas de la pestaña</th><th>Pegados</th><th>Último guardado</th></tr>';
+  let t = '<div class="card"><table><tr><th>Alumno</th><th>Respondidas</th><th>Salidas de la ventana</th><th>Pegar / copiar</th><th>Último guardado</th><th>Entrega B</th></tr>';
   for (const a of d.alumnos) {
     const ex = a.examen || {}, r = ex.resp || {}, g = ex.integ || {};
     const n = Object.values(r).filter(v => v.trim()).length;
     t += "<tr><td><details><summary>" + esc(a.nombre) + "</summary>"
       + Object.keys(r).sort((x, y) => x - y).map(q => "<p><b>" + q + ".</b></p><pre>" + esc(r[q]) + "</pre>").join("") + "</details></td>"
-      + "<td>" + n + "/20</td><td>" + (g.salidas || 0) + (g.fuera ? " (" + g.fuera + " s fuera)" : "") + "</td><td>" + (g.pegados || 0)
-      + "</td><td>" + (ex.t ? hora(ex.t) : "—") + "</td></tr>";
+      + "<td>" + n + "/20</td><td" + (g.salidas ? ' class="alerta"' : "") + ">" + (g.salidas || 0) + (g.fuera ? " (" + mmss(g.fuera) + " fuera)" : "") + "</td>"
+      + "<td" + (g.pegados || g.copias ? ' class="alerta"' : "") + ">" + (g.pegados || 0) + " / " + (g.copias || 0) + "</td>"
+      + "<td>" + (ex.t ? hora(ex.t) : "—") + "</td><td>"
+      + (Object.keys(ex.entrega || {}).map(f => '<button data-bajar="' + esc(a.id) + '" data-archivo="' + esc(f) + '">' + esc(f) + "</button>").join(" ") || "—") + "</td></tr>";
   }
   $("#doc-tabla").innerHTML = t + "</table></div>";
+  document.querySelectorAll("[data-bajar]").forEach(b => b.onclick = async () => {
+    try {
+      const r = await fetch("api/examen/bajar", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sala: SALA, clave: CLAVE, id: b.dataset.bajar, archivo: b.dataset.archivo }) });
+      if (!r.ok) throw new Error("Error " + r.status);
+      const nom = (d.alumnos.find(x => x.id === b.dataset.bajar) || {}).nombre || "alumno";
+      const u = URL.createObjectURL(await r.blob()), l = document.createElement("a");
+      l.href = u; l.download = nom.replace(/\W+/g, "_") + "_" + b.dataset.archivo; l.click(); URL.revokeObjectURL(u);
+    } catch (e) { $("#doc-fb").textContent = e.message; }
+  });
 }
 $("#b-clave").onclick = () => { CLAVE = $("#clave").value; panel(); };
 $("#clave").addEventListener("keydown", e => { if (e.key === "Enter") $("#b-clave").click(); });
@@ -327,7 +391,7 @@ $("#b-txt").onclick = () => {
 
 /* ---------- inicio ---------- */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => { });
-if (P.has("docente")) { ver("docente"); if (CLAVE) panel(); setInterval(() => { if (PANEL) panel(); }, 10000); }
+if (P.has("docente")) { ver("docente"); if (CLAVE) panel(); setInterval(() => { if (PANEL && !document.querySelector("#doc-tabla details[open]")) panel(); }, 10000); }
 else { YO = yoGuardado(); if (!YO) mostrarIngreso(); else if (location.hash === "#examen") abrirExamen(); else mostrarOpciones(); }
 </script>
 </body>
