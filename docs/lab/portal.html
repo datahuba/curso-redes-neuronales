@@ -35,6 +35,16 @@ input[type=text],input[type=password]{font:inherit;padding:9px 12px;border:1px s
 .ops label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
 .ops input{margin-top:5px}
 .ok{color:#047857;font-weight:600}
+.nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 16px;position:sticky;top:62px;z-index:5}
+.nav button{min-width:38px;padding:4px 8px;font-family:'JetBrains Mono',monospace;font-size:13px}
+.nav button.hecha{background:var(--accent-soft);border-color:var(--accent)}
+.nav button.actual{background:var(--ink);color:#fff;border-color:var(--ink)}
+.nav .sep{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--muted);margin:0 4px}
+.caso pre{font-size:12px}
+textarea.largo{min-height:280px}
+.archivo{margin:8px 0 4px}
+.pie{justify-content:space-between;margin-top:12px}
+.pts{width:64px;padding:4px 6px;font:inherit;border:1px solid var(--line);border-radius:8px}
 .opcion{border:1px solid var(--line);border-radius:var(--r);padding:22px;background:var(--card);display:flex;flex-direction:column;gap:10px}
 .opcion .tag{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .opcion.hecha{opacity:.45;filter:grayscale(1);pointer-events:none;user-select:none}
@@ -107,7 +117,7 @@ body.fase-A #ex-cuerpo textarea{-webkit-user-select:text;user-select:text}
       <div class="opcion activa">
         <span class="tag">Examen</span>
         <h2>Observatorio · Arquitectura de Agentes</h2>
-        <p>Martes 8 de diciembre · individual · 60 min.<br>HARNESS, LOOP y GRAPH: las clases 1 a 5. Opción múltiple, verdadero o falso y desarrollo (100).</p>
+        <p>Martes 8 de diciembre · <b>11:00 a 13:00</b> · ingreso hasta las <b>11:30</b> · individual · teórico-práctico.<br>HARNESS, LOOP y GRAPH, clases 1 a 5. A · Teoría (40) · B · Práctica con un caso real (60).</p>
         <span class="sello si">Habilitado</span>
         <button class="pri" id="b-obs">Entrar al examen</button>
       </div>
@@ -125,7 +135,7 @@ body.fase-A #ex-cuerpo textarea{-webkit-user-select:text;user-select:text}
   <section id="v-docente" hidden>
     <div class="card">
       <h1>Panel del examen · <span id="doc-ex"></span></h1>
-      <p class="fila"><a class="btn" href="?docente&amp;ex=obs">Observatorio</a><a class="btn" href="?docente">Noxis</a></p>
+      <p class="fila"><a class="btn" href="?docente&amp;ex=obs">Observatorio</a><a class="btn" href="?docente&amp;sala=general">Noxis</a></p>
       <div class="fila" id="doc-clave"><input id="clave" type="password" placeholder="Clave del docente"><button class="pri" id="b-clave">Abrir</button></div>
       <div id="doc" hidden>
         <p id="doc-fase"></p>
@@ -133,7 +143,7 @@ body.fase-A #ex-cuerpo textarea{-webkit-user-select:text;user-select:text}
           <button class="pri" data-acc="empezar" id="b-empezar">Empezar Parte A ahora</button>
           <button data-acc="mas5">+5 min</button><button data-acc="menos5">−5 min</button>
           <button data-acc="abrir_b" id="b-abrirb">Abrir Parte B ahora</button><button data-acc="terminar">Terminar</button>
-          <button id="b-txt">Descargar respuestas (.txt)</button>
+          <button id="b-txt">Descargar respuestas (.txt)</button><button id="b-csv" hidden>Descargar notas (.csv)</button>
         </div>
       </div>
       <p id="doc-fb" class="estado"></p>
@@ -147,8 +157,9 @@ body.fase-A #ex-cuerpo textarea{-webkit-user-select:text;user-select:text}
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const P = new URLSearchParams(location.search);
-const SALA = (P.get("sala") || "general").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 30) || "general";
-const KEY = "examen_noxis_v1";
+// sala por defecto: la del examen del Observatorio (Noxis se ve con ?sala=general)
+const SALA = (P.get("sala") || "observatorio").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 30) || "observatorio";
+const KEY = SALA === "general" ? "examen_noxis_v1" : "portal_" + SALA + "_v1";
 let YO = null, OFF = 0, EX = null, timer = null, poll = null;
 // qué examen: el del Observatorio (#observatorio, o ?ex=obs en el panel) o el de Noxis (#examen)
 let EXID = P.get("ex") === "obs" || location.hash === "#observatorio" ? "obs" : "noxis";
@@ -171,7 +182,7 @@ const mmss = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 360
 /* ---------- ingresar ---------- */
 function yoGuardado() {
   try { const y = JSON.parse(localStorage.getItem(KEY) || "null"); if (y && y.id) return y; } catch (e) { }
-  try { const l = JSON.parse(localStorage.getItem("lab_tema3_v1") || "null"); if (l && l.yo && l.yo.id) return l.yo; } catch (e) { }
+  if (SALA === "general") try { const l = JSON.parse(localStorage.getItem("lab_tema3_v1") || "null"); if (l && l.yo && l.yo.id) return l.yo; } catch (e) { }
   return null;
 }
 function entrar(y) { YO = y; try { localStorage.setItem(KEY, JSON.stringify(y)); } catch (e) { } mostrarOpciones(); }
@@ -229,6 +240,10 @@ function hasta() {
 }
 function tic() {
   const r = $("#reloj"), t = hasta();
+  if (EX && EX.fase === "espera" && EX.inicio) {      // Observatorio: cuenta regresiva hasta las 11:00
+    const s = EX.inicio - ahora(); r.hidden = false; r.classList.remove("poco");
+    r.textContent = "Empieza en " + mmss(s); if (s <= 0) refrescar(); return;
+  }
   if (!EX || !t) { r.hidden = true; return; }
   const s = t - ahora(); r.hidden = false; r.textContent = txtFase(EX.fase) + " · " + mmss(s);
   r.classList.toggle("poco", s < 300);
@@ -296,37 +311,66 @@ function barajar(xs, semilla) {     // mismo orden siempre para la misma persona
   for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+let ORDEN = [], POS = 0;
 function pintarObsA() {
   const c = $("#ex-cuerpo");
   $("#ex-cab").innerHTML = '<div class="aviso">Examen abierto hasta las <b>' + hora(EX.horario.a_fin) + "</b>. Cada respuesta se guarda sola. <b>Sin IA, sin internet, sin apuntes.</b> Salir de esta ventana queda registrado.</div>";
-  let html = '<div class="card">' + EX.intro_a, sec = "";
-  for (const p of EX.preguntas) {
-    if (p.seccion !== sec) { sec = p.seccion; html += '<h2 class="seccion">' + esc(sec) + "</h2>"; }
-    html += '<div class="preg">' + p.html;
+  const A = EX.preguntas.filter(p => p.parte !== "B"), B = EX.preguntas.filter(p => p.parte === "B");
+  ORDEN = barajar(A, YO.id + ":orden").concat(B);      // la teoría en otro orden para cada persona; la práctica sigue el caso
+  let html = '<details class="card"><summary><b>Instrucciones</b></summary>' + EX.intro_a + "</details>"
+    + '<div class="card nav" id="nav">' + ORDEN.map((p, i) => (i === A.length ? '<span class="sep">Práctica</span>' : i === 0 ? '<span class="sep">Teoría</span>' : "")
+      + '<button data-pos="' + i + '" title="' + esc(p.seccion) + '">' + (i + 1) + "</button>").join("") + "</div>"
+    + '<details class="card caso" id="caso" open hidden><summary><b>El caso (para toda la Parte B)</b></summary>' + (EX.caso_b || "") + "</details>";
+  ORDEN.forEach((p, i) => {
+    html += '<div class="card preg1" data-pos="' + i + '" hidden><p class="muted">' + esc(p.seccion) + " · Pregunta " + (i + 1) + " de " + ORDEN.length + "</p>" + p.html;
     if (p.opciones) {
       const ops = p.tipo === "mc" ? barajar(p.opciones, YO.id + ":" + p.n) : p.opciones;
       html += '<div class="ops">' + ops.map(o => '<label><input type="radio" name="q' + p.n + '" data-q="' + p.n + '" value="' + esc(o[0]) + '"><span>' + o[1] + "</span></label>").join("") + "</div>";
-    } else html += '<textarea data-q="' + p.n + '" spellcheck="false" placeholder="Tu respuesta"></textarea>';
-    html += '<div class="estado" id="e-' + p.n + '"></div></div>';
-  }
-  c.innerHTML = html + "</div>";
-  conectarA(c); rellenar(true);
+    } else html += (p.archivo ? '<p class="archivo"><code>' + esc(p.archivo) + "</code></p>" : "")
+      + '<textarea class="' + (p.archivo ? "largo" : "") + '" data-q="' + p.n + '" spellcheck="false" placeholder="' + (p.archivo ? "Contenido del archivo" : "Tu respuesta") + '"></textarea>';
+    html += '<div class="estado" id="e-' + p.n + '"></div><div class="fila pie"><button data-ir="-1"' + (i ? "" : " disabled") + ">← Anterior</button>"
+      + (i < ORDEN.length - 1 ? '<button class="pri" data-ir="1">Siguiente →</button>' : '<span class="muted">Última pregunta. Revisa las que falten en la barra de números; todo queda guardado.</span>') + "</div></div>";
+  });
+  c.innerHTML = html;
+  c.querySelectorAll("#nav [data-pos]").forEach(b => b.onclick = () => irA(+b.dataset.pos));
+  c.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => irA(POS + +b.dataset.ir));
+  c.addEventListener("input", marcarNav); c.addEventListener("change", marcarNav);
+  conectarA(c); rellenar(true); irA(Math.min(POS, ORDEN.length - 1)); marcarNav();
+}
+function irA(i) {
+  if (i < 0 || i >= ORDEN.length) return;
+  POS = i;
+  document.querySelectorAll("#ex-cuerpo .preg1").forEach(d => d.hidden = +d.dataset.pos !== i);
+  document.querySelectorAll("#nav [data-pos]").forEach(b => b.classList.toggle("actual", +b.dataset.pos === i));
+  $("#caso").hidden = ORDEN[i].parte !== "B";
+  window.scrollTo(0, 0);
+}
+function marcarNav() {
+  ORDEN.forEach((p, i) => {
+    const hecha = p.opciones ? !!document.querySelector('#ex-cuerpo input[name="q' + p.n + '"]:checked')
+      : !!(document.querySelector('#ex-cuerpo textarea[data-q="' + p.n + '"]') || {}).value?.trim();
+    const b = document.querySelector('#nav [data-pos="' + i + '"]'); if (b) b.classList.toggle("hecha", hecha);
+  });
 }
 function pintarObsFuera(f) {
   const cab = $("#ex-cab"), c = $("#ex-cuerpo");
   if (f === "espera") {
     cab.innerHTML = '<div class="aviso">El examen empieza cuando el docente lo indique. Esta página se actualiza sola: no hace falta recargar.</div>';
-    c.innerHTML = '<div class="card"><h2>Cómo es el examen</h2><table><tr><th>Parte</th><th>Qué es</th><th>Puntos</th></tr>'
-      + "<tr><td>1 · Opción múltiple</td><td>25 preguntas, una respuesta correcta</td><td>50</td></tr>"
-      + "<tr><td>2 · Verdadero o falso</td><td>10 afirmaciones</td><td>20</td></tr>"
-      + "<tr><td>3 · Desarrollo</td><td>3 preguntas: diagnóstico, lecciones y flujo de trabajo</td><td>30</td></tr></table>"
-      + "<p><b>60 minutos, individual. Sin IA, sin internet, sin apuntes.</b> Entran las clases 1 a 5: las tres capas, las seis dimensiones, el template y la carpeta del agente, el ciclo de mejora y el flujo de trabajo.</p>"
+    c.innerHTML = '<div class="card"><h2>Cómo es el examen</h2><table><tr><th>Parte</th><th>Qué es</th><th>Tiempo sugerido</th><th>Puntos</th></tr>'
+      + "<tr><td>A · Teoría</td><td>15 de opción múltiple y 10 de verdadero o falso. Se corrige sola.</td><td>30 min</td><td>40</td></tr>"
+      + "<tr><td>B · Práctica</td><td>Un caso real: auditas un proyecto, calculas sus métricas, escribes sus archivos (permisos, estado, lecciones, traspaso, punto de entrada) y diseñas un flujo de trabajo.</td><td>90 min</td><td>60</td></tr></table>"
+      + "<p><b>Empieza solo a las " + hora(EX.inicio) + " y termina a las " + hora(EX.inicio + 7200) + ". Solo puedes entrar hasta las " + hora(EX.ingreso) + ": si llegas después, el examen no se abre.</b> Individual. <b>Sin IA, sin internet, sin apuntes.</b> Entran las clases 1 a 5: las tres capas, las seis dimensiones, el template y la carpeta del agente, el ciclo de mejora y el flujo de trabajo.</p>"
       + '<p class="muted">Durante el examen no se puede copiar ni pegar, y la página registra <b>cada vez que sales de la ventana</b> y cuánto tiempo. El docente lo ve en vivo. Cierra todo lo demás antes de empezar.</p></div>';
+  } else if (f === "cerrado") {
+    cab.innerHTML = '<div class="aviso mal">El ingreso al examen cerró a las <b>' + hora(EX.ingreso) + "</b> y no entraste antes. Habla con el docente.</div>";
+    c.innerHTML = "";
   } else {
-    const n = EX.nota;
+    const n = EX.nota, pr = EX.practica;
     cab.innerHTML = '<div class="aviso ok">Terminó el examen y tus respuestas quedaron guardadas.</div>';
     c.innerHTML = '<div class="card"><h2>Tu resultado</h2>' + (n
-      ? "<p>Partes 1 y 2 (corrección automática): <b>" + n[0] + " / " + n[1] + "</b>.</p><p>La parte 3 (desarrollo, 30 puntos) la corrige el docente.</p>"
+      ? "<p>Parte A · Teoría (corrección automática): <b>" + n[0] + " / " + n[1] + "</b>.</p>"
+        + (pr ? "<p>Parte B · Práctica: <b>" + pr[0] + " / " + pr[1] + "</b>.</p><p><b>Total: " + (n[0] + pr[0]) + " / " + (n[1] + pr[1]) + "</b></p>"
+              : "<p>Parte B · Práctica (60 puntos): la está corrigiendo el docente. Vuelve a abrir esta página más tarde para ver la nota.</p>")
       : '<p class="muted">No hay respuestas guardadas a tu nombre.</p>') + "</div>";
   }
 }
@@ -418,25 +462,38 @@ async function panel(accion) {
   } catch (e) { fb.textContent = e.message; }
 }
 function pintarPanel() {
-  const d = PANEL, h = d.horario, obs = !d.b, K = d.clave || {};
+  const d = PANEL, h = d.horario, obs = !d.b, K = (d.clave || {}).auto || {}, M = (d.clave || {}).manual || {};
   $("#doc-ex").textContent = obs ? "Observatorio" : "Noxis";
-  $("#b-empezar").textContent = obs ? "Empezar el examen ahora (60 min)" : "Empezar Parte A ahora"; $("#b-abrirb").hidden = obs;
-  $("#doc-fase").innerHTML = "<b>" + txtFase(d.fase) + "</b>" + (h ? " · A: " + hora(h.a_inicio) + "–" + hora(h.a_fin) + (obs ? "" : " · B: " + hora(h.b_inicio) + "–" + hora(h.b_fin)) : " · sin empezar");
-  let t = '<div class="card"><table><tr><th>Alumno</th>' + (obs ? "<th>Nota automática</th>" : "") + "<th>Respondidas</th><th>Salidas de la ventana</th><th>Pegar / copiar</th><th>Último guardado</th>" + (obs ? "" : "<th>Entrega B</th>") + "</tr>";
+  $("#b-empezar").textContent = obs ? "Empezar ahora (igual termina a las 13:00)" : "Empezar Parte A ahora"; $("#b-abrirb").hidden = obs; $("#b-csv").hidden = !obs;
+  $("#doc-fase").innerHTML = (obs && d.ingreso ? '<span class="muted">Empieza solo a las 11:00 · ingreso hasta las ' + hora(d.ingreso) + " · termina a las 13:00. No hace falta pulsar «Empezar».</span><br>" : "") + "<b>" + txtFase(d.fase) + "</b>" + (h ? " · A: " + hora(h.a_inicio) + "–" + hora(h.a_fin) + (obs ? "" : " · B: " + hora(h.b_inicio) + "–" + hora(h.b_fin)) : " · sin empezar");
+  let t = '<div class="card">' + (obs ? '<p class="muted">Abre a un alumno para ver sus respuestas y poner los puntos de la práctica (se guardan solos, de a medio punto). Mientras haya alguno abierto, la tabla no se actualiza.</p>' : "")
+    + "<table><tr><th>Alumno</th>" + (obs ? "<th>Teoría</th><th>Práctica</th><th>Total</th>" : "") + "<th>Respondidas</th><th>Salidas de la ventana</th><th>Pegar / copiar</th><th>Último guardado</th>" + (obs ? "" : "<th>Entrega B</th>") + "</tr>";
   const marca = (q, v) => !K[q] ? "" : v === K[q][0] ? ' <span class="ok">✓</span>' : ' <span class="alerta">✗ (' + esc(K[q][0]) + ")</span>";
   for (const a of d.alumnos) {
     const ex = a.examen || {}, r = ex.resp || {}, g = ex.integ || {};
     if (obs && !a.examen) continue;          // en el Observatorio solo quien entró a responder
     const n = Object.values(r).filter(v => v.trim()).length;
+    const man = ex.man || {};
     t += "<tr><td><details><summary>" + esc(a.nombre) + "</summary>"
-      + Object.keys(r).sort((x, y) => x - y).map(q => K[q] ? "<p><b>" + q + ".</b> " + esc(r[q]) + marca(q, r[q]) + "</p>" : "<p><b>" + q + ".</b></p><pre>" + esc(r[q]) + "</pre>").join("") + "</details></td>"
-      + (obs ? "<td><b>" + (a.nota ? a.nota[0] + " / " + a.nota[1] : "—") + "</b></td>" : "")
+      + (obs ? "<p><b>Teoría:</b> " + Object.keys(K).sort((x, y) => x - y).map(q => q + "." + (r[q] ? " " + esc(r[q]) + marca(q, r[q]) : ' <span class="muted">—</span>')).join(" · ") + "</p>"
+        + Object.keys(M).sort((x, y) => x - y).map(q => "<p><b>" + q + ". Práctica</b> (máx. " + M[q] + ') <input class="pts" type="number" min="0" max="' + M[q] + '" step="0.5" data-cal="' + esc(a.id) + '" data-q="' + q + '" value="' + (man[q] ?? "") + '"></p><pre>' + esc(r[q] || "(sin respuesta)") + "</pre>").join("")
+        : Object.keys(r).sort((x, y) => x - y).map(q => "<p><b>" + q + ".</b></p><pre>" + esc(r[q]) + "</pre>").join("")) + "</details></td>"
+      + (obs ? "<td><b>" + (a.nota ? a.nota[0] + " / " + a.nota[1] : "—") + '</b></td><td id="pra-' + esc(a.id) + '">' + practica(man, M) + '</td><td id="tot-' + esc(a.id) + '"><b>' + total(a.nota, man, M) + "</b></td>" : "")
       + "<td>" + n + "/" + d.nq + "</td><td" + (g.salidas ? ' class="alerta"' : "") + ">" + (g.salidas || 0) + (g.fuera ? " (" + mmss(g.fuera) + " fuera)" : "") + "</td>"
       + "<td" + (g.pegados || g.copias ? ' class="alerta"' : "") + ">" + (g.pegados || 0) + " / " + (g.copias || 0) + "</td>"
       + "<td>" + (ex.t ? hora(ex.t) : "—") + "</td>" + (obs ? "" : "<td>"
       + (Object.keys(ex.entrega || {}).map(f => '<button data-bajar="' + esc(a.id) + '" data-archivo="' + esc(f) + '">' + esc(f) + "</button>").join(" ") || "—") + "</td>") + "</tr>";
   }
   $("#doc-tabla").innerHTML = t + "</table></div>";
+  document.querySelectorAll("[data-cal]").forEach(inp => inp.onchange = async () => {
+    const a = d.alumnos.find(x => x.id === inp.dataset.cal);
+    try {
+      const j = await api("examen/calificar", { clave: CLAVE, id: a.id, q: inp.dataset.q, pts: inp.value });
+      (a.examen = a.examen || {}).man = j.man; inp.value = j.man[inp.dataset.q] ?? "";
+      $("#pra-" + a.id).innerHTML = practica(j.man, M); $("#tot-" + a.id).innerHTML = "<b>" + total(a.nota, j.man, M) + "</b>";
+      $("#doc-fb").textContent = "Guardado: " + a.nombre + ", pregunta " + inp.dataset.q + ".";
+    } catch (e) { $("#doc-fb").textContent = e.message; inp.style.borderColor = "#f43f5e"; }
+  });
   document.querySelectorAll("[data-bajar]").forEach(b => b.onclick = async () => {
     try {
       const r = await fetch("api/examen/bajar", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -448,11 +505,26 @@ function pintarPanel() {
     } catch (e) { $("#doc-fb").textContent = e.message; }
   });
 }
+const sumaMan = man => Object.values(man || {}).reduce((x, y) => x + y, 0);
+const practica = (man, M) => { const k = Object.keys(man || {}).length, n = Object.keys(M).length;
+  return sumaMan(man) + " / " + Object.values(M).reduce((x, y) => x + y, 0) + (k < n ? ' <span class="muted">(' + k + " de " + n + ")</span>" : ""); };
+const total = (nota, man, M) => (nota ? nota[0] : 0) + sumaMan(man) + (Object.keys(man || {}).length < Object.keys(M).length ? " (parcial)" : "");
+$("#b-csv").onclick = () => {
+  const M = PANEL.clave.manual, qs = Object.keys(M).sort((x, y) => x - y), c = v => '"' + (typeof v === "number" ? String(v).replace(".", ",") : String(v).replace(/"/g, '""')) + '"';   // Excel en español: «;» y coma decimal
+  let s = ["Alumno", "Teoría (40)"].concat(qs.map(q => "P" + q + " (" + M[q] + ")"), ["Práctica (60)", "Total (100)", "Salidas", "Tiempo fuera (s)", "Pegados"]).map(c).join(";") + "\n";
+  for (const a of PANEL.alumnos) {
+    if (!a.examen) continue;
+    const man = a.examen.man || {}, g = a.examen.integ || {}, teo = a.nota ? a.nota[0] : 0;
+    s += [a.nombre, teo].concat(qs.map(q => man[q] ?? ""), [sumaMan(man), teo + sumaMan(man), g.salidas || 0, g.fuera || 0, g.pegados || 0]).map(c).join(";") + "\n";
+  }
+  const u = URL.createObjectURL(new Blob(["\ufeff" + s], { type: "text/csv;charset=utf-8" }));
+  const l = document.createElement("a"); l.href = u; l.download = "notas_observatorio_" + SALA + ".csv"; l.click(); URL.revokeObjectURL(u);
+};
 $("#b-clave").onclick = () => { CLAVE = $("#clave").value; panel(); };
 $("#clave").addEventListener("keydown", e => { if (e.key === "Enter") $("#b-clave").click(); });
 document.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => panel(b.dataset.acc));
 $("#b-txt").onclick = () => {
-  const K = PANEL.clave || {};
+  const K = (PANEL.clave || {}).auto || {};
   let s = "Respuestas · examen " + EXID + " · sala " + SALA + " · " + new Date().toLocaleString("es-BO") + "\n";
   for (const a of PANEL.alumnos) {
     if (EXID === "obs" && !a.examen) continue;
@@ -467,7 +539,14 @@ $("#b-txt").onclick = () => {
 /* ---------- inicio ---------- */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => { });
 if (P.has("docente")) { ver("docente"); if (CLAVE) panel(); setInterval(() => { if (PANEL && !document.querySelector("#doc-tabla details[open]")) panel(); }, 10000); }
-else { YO = yoGuardado(); if (!YO) mostrarIngreso(); else if (location.hash === "#observatorio") abrirExamen(); else mostrarOpciones(); }
+else (async () => {
+  YO = yoGuardado();
+  if (YO) try {      // si la sala se vació o es otra, el nombre guardado ya no sirve: volver a ingresar
+    const d = await api("sala?sala=" + encodeURIComponent(SALA));
+    if (!d.alumnos.some(a => a.id === YO.id)) { YO = null; localStorage.removeItem(KEY); }
+  } catch (e) { }
+  if (!YO) mostrarIngreso(); else if (location.hash === "#observatorio") abrirExamen(); else mostrarOpciones();
+})();
 </script>
 </body>
 </html>

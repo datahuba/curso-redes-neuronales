@@ -33,11 +33,25 @@ ENTREGA_EXT = (".zip", ".py", ".sql", ".md", ".txt")
 ENTREGA_MAX, ENTREGA_ARCHIVOS = 15 * 1024 * 1024, 15     # por archivo y por alumno
 DUR_A, DESCANSO, DUR_B, GRACIA = 75 * 60, 10 * 60, 100 * 60, 20   # gracia: lo que estaba en camino al cerrar la A
 # Cada examen guarda su horario en sala[k] y las respuestas de cada alumno en alumno[k].
-# «obs» (Observatorio · HARNESS, LOOP y GRAPH): una sola parte, autocorregida salvo el desarrollo (clave.json).
+# «obs» (Observatorio · HARNESS, LOOP y GRAPH): una sola sesión de 90 min con teoría (se corrige sola) y práctica
+# (la califica el docente en el panel). clave.json = {"auto": {q: [resp, pts]}, "manual": {q: pts máx}}.
 EXAMENES = {
     "noxis": {"k": "examen", "dir": EXAMEN_DIR, "dur": (DUR_A, DESCANSO, DUR_B), "nq": 20, "b": True},
-    "obs": {"k": "examen_obs", "dir": os.path.join(EXAMEN_DIR, "observatorio"), "dur": (60 * 60, 0, 0), "nq": 38, "b": False},
+    "obs": {"k": "examen_obs", "dir": os.path.join(EXAMEN_DIR, "observatorio"), "dur": (120 * 60, 0, 0), "nq": 33, "b": False},
 }
+# Horario fijo del Observatorio: martes 8/12/2026, 11:00 a 13:00 (Bolivia, UTC−4), y solo se puede ENTRAR hasta las 11:30.
+# Empieza solo a las 11:00 aunque el docente no pulse nada. OBS_INICIO=<epoch> lo corre (para probar).
+_INI = float(os.environ.get("OBS_INICIO") or 1796742000)      # 2026-12-08 11:00 -04:00
+EXAMENES["obs"]["fijo"] = (_INI, _INI + 30 * 60, _INI + 120 * 60)   # inicio, ingreso hasta, fin
+
+
+def horario_ef(sala, c, ahora):
+    """El horario que manda: el que fijó el docente desde el panel o, si no tocó nada, el fijo (desde su inicio)."""
+    h = sala.get(c["k"])
+    if h or "fijo" not in c or ahora < c["fijo"][0]:
+        return h
+    ini, _, fin = c["fijo"]
+    return {"a_inicio": ini, "a_fin": fin, "b_inicio": fin, "b_fin": fin}
 
 
 def cfg_examen(ex):
@@ -180,10 +194,10 @@ def fase_examen(h, ahora):
     return "fin"
 
 
-def control_examen(h, accion, ahora, dur=(DUR_A, DESCANSO, DUR_B)):
+def control_examen(h, accion, ahora, dur=(DUR_A, DESCANSO, DUR_B), fin_fijo=0):
     if accion == "empezar":                          # abre la Parte A ahora (Noxis: 75 min + 10 de descanso + 100 de B)
         da, dd, db = dur
-        a_fin = ahora + da
+        a_fin = fin_fijo if fin_fijo > ahora + 600 else ahora + da   # Observatorio: termina igual a la hora fijada
         return {"a_inicio": ahora, "a_fin": a_fin, "b_inicio": a_fin + dd, "b_fin": a_fin + dd + db}
     if not h:
         raise ValueError("Primero empieza la Parte A.")
@@ -224,7 +238,20 @@ def limpiar_respuesta(b, nq=20):
     q = int(b.get("q"))
     if not 1 <= q <= nq:
         raise ValueError
-    return str(q), str(b.get("texto") or "")[:2500]
+    return str(q), str(b.get("texto") or "")[:6000]     # la práctica pide escribir archivos enteros
+
+
+def limpiar_puntaje(b, manual):
+    """Docente: puntaje de una pregunta de corrección manual (0 a su máximo, de a medio punto). None = borrar."""
+    q = str(int(b.get("q")))
+    if q not in manual:
+        raise ValueError
+    if b.get("pts") in (None, ""):
+        return q, None
+    pts = round(float(b.get("pts")) * 2) / 2
+    if not 0 <= pts <= manual[q]:
+        raise ValueError
+    return q, pts
 
 
 # ---------------------------------------------------------------- HTTP
@@ -263,10 +290,19 @@ class H(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(qs).items()}
         ahora = time.time()
         c = cfg_examen(q.get("ex"))
+        sid = self.sala_id(q.get("sala"))
         with LOCK:
-            sala = cargar().get(self.sala_id(q.get("sala"))) or sala_nueva()
-        h = sala.get(c["k"])
-        f = fase_examen(h, ahora)
+            salas = cargar()
+            sala = salas.get(sid) or sala_nueva()
+            h = horario_ef(sala, c, ahora)
+            f = fase_examen(h, ahora)
+            yo = next((a for a in sala["alumnos"] if a["id"] == q.get("id")), None)
+            if f == "A" and yo and "fijo" in c and not yo.get(c["k"]):
+                if ahora > c["fijo"][1]:            # no entró a tiempo: ya no puede empezar
+                    return self.responder(200, {"fase": "cerrado", "horario": h, "ahora": ahora, "ingreso": c["fijo"][1],
+                                                "resp": {}, "entrega": {}})
+                yo[c["k"]] = {"resp": {}, "entro": ahora}
+                guardar(salas)
         if ruta == "/api/examen/archivo" and c["b"]:
             nombre = q.get("n", "")
             if nombre not in ARCHIVOS_B:
@@ -282,16 +318,21 @@ class H(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(b)))
             self.end_headers()
             return self.wfile.write(b)
-        yo = next((a for a in sala["alumnos"] if a["id"] == q.get("id")), None)
         mio = (yo or {}).get(c["k"]) or {}
         out = {"fase": f, "horario": h, "ahora": ahora, "resp": mio.get("resp", {}), "entrega": mio.get("entrega", {})}
+        if "fijo" in c:
+            out["inicio"], out["ingreso"] = c["fijo"][0], c["fijo"][1]
         if f == "A":
             ex = leer_examen(c)
-            out.update(intro_a=ex["intro_a"], preguntas=ex["preguntas"])
+            out.update(intro_a=ex["intro_a"], preguntas=ex["preguntas"], caso_b=ex.get("caso_b"))
         elif f in ("B", "fin") and c["b"]:
             out.update(parte_b=leer_examen()["parte_b"], archivos=ARCHIVOS_B)
         elif f == "fin" and mio.get("resp"):   # sin la B: al terminar, el alumno ve su puntaje automático
-            out["nota"] = nota_auto(mio["resp"], leer_examen(c, "clave.json"))
+            cl = leer_examen(c, "clave.json")
+            out["nota"] = nota_auto(mio["resp"], cl["auto"])
+            man = mio.get("man") or {}
+            if set(man) >= set(cl["manual"]):     # la práctica se muestra cuando está calificada entera
+                out["practica"] = [sum(man.values()), sum(cl["manual"].values())]
         self.responder(200, out)
 
     def post_entrega(self):
@@ -334,7 +375,7 @@ class H(BaseHTTPRequestHandler):
             return self.post_entrega()
         try:
             n = int(self.headers.get("Content-Length") or 0)
-            if n > 8192:                            # el avance trae la respuesta abierta (hasta 500 letras)
+            if n > 32768:                           # una respuesta de la práctica: hasta 6000 letras
                 return self.responder(413, {"error": "demasiado grande"})
             body = json.loads(self.rfile.read(n) or b"{}")
         except (ValueError, TypeError):
@@ -342,7 +383,7 @@ class H(BaseHTTPRequestHandler):
         sid = self.sala_id(body.get("sala"))
         ruta = self.path.split("?")[0]
         docente = ruta in ("/api/armar", "/api/reiniciar", "/api/quitar", "/api/panel",
-                           "/api/examen/control", "/api/examen/panel", "/api/examen/bajar")
+                           "/api/examen/control", "/api/examen/panel", "/api/examen/bajar", "/api/examen/calificar")
         if docente and (not CLAVE or body.get("clave") != CLAVE):
             return self.responder(403, {"error": "clave incorrecta"})
         with LOCK:
@@ -356,15 +397,31 @@ class H(BaseHTTPRequestHandler):
             c = cfg_examen(body.get("ex"))
             if ruta == "/api/examen/panel":         # docente: horario + respuestas de cada uno
                 ahora = time.time()
-                out = {"fase": fase_examen(sala.get(c["k"]), ahora), "horario": sala.get(c["k"]), "ahora": ahora,
+                h = horario_ef(sala, c, ahora)
+                out = {"fase": fase_examen(h, ahora), "horario": h, "ahora": ahora, "ingreso": c.get("fijo", (0, 0))[1] or None,
                        "nq": c["nq"], "b": c["b"],
                        "alumnos": [{"id": a["id"], "nombre": a["nombre"], "examen": a.get(c["k"])} for a in sala["alumnos"]]}
                 if not c["b"]:                      # autocorregido: la clave va solo al docente
                     out["clave"] = leer_examen(c, "clave.json")
                     for a in out["alumnos"]:
                         if a["examen"]:
-                            a["nota"] = nota_auto(a["examen"].get("resp"), out["clave"])
+                            a["nota"] = nota_auto(a["examen"].get("resp"), out["clave"]["auto"])
                 return self.responder(200, out)
+            if ruta == "/api/examen/calificar":     # docente: puntaje de una pregunta de práctica
+                yo = next((a for a in sala["alumnos"] if a["id"] == str(body.get("id") or "")), None)
+                if not yo or c["b"]:
+                    return self.responder(404, {"error": "no existe"})
+                try:
+                    q, pts = limpiar_puntaje(body, leer_examen(c, "clave.json")["manual"])
+                except (ValueError, TypeError, OverflowError):
+                    return self.responder(400, {"error": "puntaje inválido"})
+                man = yo.setdefault(c["k"], {"resp": {}}).setdefault("man", {})
+                if pts is None:
+                    man.pop(q, None)
+                else:
+                    man[q] = pts
+                guardar(salas)
+                return self.responder(200, {"man": man})
             if ruta == "/api/examen/bajar":         # docente: un archivo entregado
                 nombre = nombre_archivo(body.get("archivo"))
                 aid = str(body.get("id") or "")
@@ -383,7 +440,8 @@ class H(BaseHTTPRequestHandler):
                 try:
                     if body.get("accion") == "abrir_b" and not c["b"]:
                         raise ValueError("Este examen no tiene Parte B.")
-                    sala[c["k"]] = control_examen(sala.get(c["k"]), body.get("accion"), time.time(), c["dur"])
+                    sala[c["k"]] = control_examen(horario_ef(sala, c, time.time()), body.get("accion"), time.time(),
+                                                  c["dur"], c.get("fijo", (0, 0, 0))[2])
                 except ValueError as e:
                     return self.responder(400, {"error": str(e)})
                 guardar(salas)
@@ -392,7 +450,9 @@ class H(BaseHTTPRequestHandler):
                 yo = next((a for a in sala["alumnos"] if a["id"] == str(body.get("id") or "")), None)
                 if not yo:
                     return self.responder(404, {"error": "no registrado"})
-                h = sala.get(c["k"])
+                h = horario_ef(sala, c, time.time())
+                if "fijo" in c and not yo.get(c["k"]):
+                    return self.responder(409, {"error": "No entraste al examen a tiempo."})
                 if fase_examen(h, time.time() - GRACIA) != "A" and fase_examen(h, time.time()) != "A":
                     return self.responder(409, {"error": "La Parte A está cerrada: ya no se guardan cambios."})
                 try:
@@ -499,15 +559,33 @@ def _test():
     except ValueError:
         pass
     ho = control_examen(None, "empezar", 1000, EXAMENES["obs"]["dur"])
-    assert [fase_examen(ho, t) for t in (1000, 1000 + 3599, 1000 + 3600)] == ["A", "A", "fin"]
-    assert fase_examen(control_examen(ho, "mas5", 2000), 1000 + 3700) == "A"
+    assert [fase_examen(ho, t) for t in (1000, 1000 + 7199, 1000 + 7200)] == ["A", "A", "fin"]
+    assert fase_examen(control_examen(ho, "mas5", 2000), 1000 + 7300) == "A"
+    assert control_examen(None, "empezar", 1000, (7200, 0, 0), 5000)["a_fin"] == 5000     # termina a la hora fija
+    assert control_examen(None, "empezar", 4900, (7200, 0, 0), 5000)["a_fin"] == 4900 + 7200   # ya casi pasó: dura completo
+    ini, hasta, fin = EXAMENES["obs"]["fijo"]
+    assert hasta - ini == 1800 and fin - ini == 7200
+    co = EXAMENES["obs"]
+    assert horario_ef({}, co, ini - 1) is None and fase_examen(horario_ef({}, co, ini), ini) == "A"
+    assert fase_examen(horario_ef({}, co, fin), fin) == "fin"
+    assert horario_ef({"examen_obs": ho}, co, ini) is ho and horario_ef({}, EXAMENES["noxis"], ini) is None
+    import datetime as dt
+    assert dt.datetime.fromtimestamp(ini, dt.timezone(dt.timedelta(hours=-4))).strftime("%Y-%m-%d %H:%M") == "2026-12-08 11:00"         or "OBS_INICIO" in os.environ
     assert nota_auto({"1": "a", "2": "V", "3": "x"}, {"1": ["a", 2], "2": ["F", 2], "3": ["b", 2]}) == (2, 6)
     assert nota_auto(None, {"1": ["a", 2]}) == (0, 2) and cfg_examen("raro") is EXAMENES["noxis"]
-    assert limpiar_respuesta({"q": 38, "texto": "c"}, 38) == ("38", "c")
+    assert limpiar_respuesta({"q": 33, "texto": "c"}, 33) == ("33", "c")
+    assert len(limpiar_respuesta({"q": 1, "texto": "x" * 9000})[1]) == 6000
+    assert limpiar_puntaje({"q": 26, "pts": "7.3"}, {"26": 15}) == ("26", 7.5)
+    assert limpiar_puntaje({"q": "26", "pts": ""}, {"26": 15}) == ("26", None)
+    for malo in ({"q": 26, "pts": 16}, {"q": 26, "pts": -1}, {"q": 1, "pts": 1}, {"q": 26, "pts": "x"}):
+        try:
+            limpiar_puntaje(malo, {"26": 15}); assert False
+        except ValueError:
+            pass
     assert nombre_archivo(r"C:\x\prueba kevin.ZIP") == "prueba_kevin.ZIP"
     assert nombre_archivo("../../etc/passwd") is None and nombre_archivo("a.exe") is None
     assert nombre_archivo("..main.py") == "main.py" and dir_entregas("general", "../ab").endswith("ab")
-    assert limpiar_respuesta({"q": "7", "texto": "x" * 9000}) == ("7", "x" * 2500)
+    assert limpiar_respuesta({"q": "7", "texto": "x" * 9000}) == ("7", "x" * 6000)
     for malo in ({"q": 0}, {"q": 21}, {"q": "a"}):
         try:
             limpiar_respuesta(malo); assert False
