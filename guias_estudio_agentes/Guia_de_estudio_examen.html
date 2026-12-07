@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Guía de estudio para el examen — Arquitectura de Agentes: HARNESS, LOOP y GRAPH</title>
+<style>
+  @page { size: A4; margin: 12mm 13mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 10pt; line-height: 1.36; color: #1d2433; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 6px; color: #12325c; }
+  h2 { font-size: 17pt; color: #12325c; border-bottom: 3px solid #2f6fb3; padding-bottom: 4px; margin: 0 0 10px; }
+  h3 { font-size: 12pt; color: #2f6fb3; margin: 11px 0 5px; page-break-after: avoid; }
+  h4 { font-size: 11pt; margin: 10px 0 4px; }
+  p { margin: 5px 0; }
+  ul, ol { margin: 4px 0 6px 20px; padding: 0; }
+  li { margin: 2px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 5px 0 8px; font-size: 9.3pt; } tr { page-break-inside: avoid; }
+  th { background: #12325c; color: #fff; text-align: left; padding: 5px 7px; }
+  td { border: 1px solid #c9d3e0; padding: 3px 6px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f3f6fa; }
+  pre { background: #f3f6fa; border: 1px solid #c9d3e0; padding: 7px 9px; font-family: Consolas, monospace; font-size: 9pt; line-height: 1.35; white-space: pre; page-break-inside: avoid; margin: 6px 0; }
+  .page { page-break-before: always; }
+  .cover { text-align: left; padding-top: 50mm; }
+  .cover .tag { font-size: 11pt; letter-spacing: 2px; color: #2f6fb3; font-weight: 700; }
+  .cover .sub { font-size: 13pt; color: #44506a; margin-top: 10px; }
+  .box { border-left: 5px solid #2f6fb3; background: #eef4fb; padding: 7px 11px; margin: 8px 0; page-break-inside: avoid; }
+  .box.key { border-color: #12325c; background: #e8eef7; }
+  .box.warn { border-color: #c0392b; background: #fdf0ee; }
+  .box.tip { border-color: #2e8b57; background: #eef8f1; }
+  .box.mem { border-color: #d68910; background: #fdf6e7; }
+  .box b.t { display: block; font-size: 9pt; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
+  .box.warn b.t { color: #c0392b; } .box.tip b.t { color: #2e8b57; } .box.mem b.t { color: #b9770e; } .box.key b.t, .box b.t { color: #12325c; }
+  .q { margin: 6px 0; page-break-inside: avoid; }
+  .q .opts { margin-left: 18px; }
+  .ans { font-size: 9.8pt; }
+  .two { display: flex; gap: 12px; } .two > div { flex: 1; }
+  .small { font-size: 9pt; color: #44506a; }
+  .lines { border-bottom: 1px dotted #999; height: 18px; }
+</style>
+</head>
+<body>
+
+<!-- ============ PORTADA ============ -->
+<section class="cover">
+  <div class="tag">GUÍA DE ESTUDIO PARA EL EXAMEN</div>
+  <h1>Arquitectura de Agentes:<br>HARNESS, LOOP y GRAPH</h1>
+  <div class="sub">Repaso completo de las clases 1 a 5, con explicaciones ampliadas,<br>diagnóstico por síntomas, trampas frecuentes y un simulacro de examen con respuestas.</div>
+  <div class="box key" style="margin-top:30px">
+    <b class="t">Qué hay en esta guía</b>
+    <ol>
+      <li>Cómo estudiar esta noche (plan de 3 horas)</li>
+      <li>El mapa general: las tres capas en una página</li>
+      <li>Clase 1 — El sistema de tres capas</li>
+      <li>Clase 2 — Las seis dimensiones del harness</li>
+      <li>Clase 3 — El template y la carpeta del agente</li>
+      <li>Clase 4 — El ciclo de mejora (LOOP)</li>
+      <li>Clase 5 — El flujo de trabajo (GRAPH)</li>
+      <li>Diagnóstico por síntomas: “¿qué capa falla?”</li>
+      <li>Simulacro de examen (opción múltiple, verdadero/falso y desarrollo)</li>
+      <li>Respuestas del simulacro, explicadas</li>
+      <li>Hoja de repaso final: todos los números y listas en una página</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ CÓMO ESTUDIAR ============ -->
+<section class="page">
+  <h2>1. Cómo estudiar esta noche</h2>
+  <p>El examen no te va a pedir que recites las guías: te va a pedir que <b>reconozcas en qué capa o dimensión está un problema</b>, que <b>sepas dónde se escribe cada cosa</b> y que <b>justifiques una decisión</b>. Estudiá para entender, no para copiar frases.</p>
+
+  <table>
+    <tr><th style="width:18%">Tiempo</th><th>Qué hacer</th></tr>
+    <tr><td>0:00 – 0:20</td><td>Leé el <b>mapa general</b> (sección 2) hasta poder dibujarlo de memoria en una hoja: las tres capas, la pregunta de cada una y el orden de la pila.</td></tr>
+    <tr><td>0:20 – 1:40</td><td>Leé las <b>clases 1 a 5</b> (20 minutos cada una aprox.). Al final de cada clase respondé las preguntas de autoevaluación <b>sin mirar</b>. Si fallás más de dos, releé esa clase.</td></tr>
+    <tr><td>1:40 – 2:00</td><td>Estudiá la tabla de <b>diagnóstico por síntomas</b> (sección 8). Es el tipo de pregunta más probable en un examen de casos.</td></tr>
+    <tr><td>2:00 – 2:45</td><td>Hacé el <b>simulacro</b> completo con reloj, sin mirar la guía. Después corregí con las respuestas explicadas.</td></tr>
+    <tr><td>2:45 – 3:00</td><td>Repasá la <b>hoja final</b> (sección 11). Mañana, antes de entrar, leé solo esa hoja.</td></tr>
+  </table>
+
+  <div class="box tip">
+    <b class="t">Técnica que funciona</b>
+    Después de cada clase, tapá la guía y explicá en voz alta, en un minuto, de qué trata. Si te trabás, ahí está lo que te falta. Explicar es la mejor forma de verificar que entendiste (es literalmente la fase VERIFICAR del ciclo de la clase 4, aplicada a vos).
+  </div>
+
+  <div class="box mem">
+    <b class="t">Las cinco ideas que no podés olvidar</b>
+    <ol>
+      <li><b>El modelo razona; el harness le da manos, memoria y límites.</b></li>
+      <li><b>HARNESS</b> = qué hay · <b>LOOP</b> = cómo mejoramos · <b>GRAPH</b> = cómo fluye el trabajo. Son una <b>pila</b>, no tres sistemas paralelos.</li>
+      <li>Para saber dónde escribir algo: <b>¿vale para todos los proyectos o solo para este?</b></li>
+      <li>Una <b>lección</b> sirve si la próxima sesión actúa distinto al leerla. Si solo cuenta lo que pasó, es <b>bitácora</b>.</li>
+      <li><b>Empezá con un solo agente.</b> Sumá otro solo si podés nombrar el problema que arregla.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ MAPA GENERAL ============ -->
+<section class="page">
+  <h2>2. El mapa general: todo el curso en una página</h2>
+
+  <table>
+    <tr><th>Capa</th><th>Pregunta que responde</th><th>Frase que la resume</th><th>Qué contiene</th><th>Clase</th></tr>
+    <tr><td><b>HARNESS</b></td><td>¿Qué hay disponible?</td><td>Construye el entorno</td><td>Las 6 dimensiones: tools, APIs, memoria, archivos, permisos, runtime. Se reparte con un template.</td><td>2 y 3</td></tr>
+    <tr><td><b>LOOP</b></td><td>¿Cómo mejoramos?</td><td>Mejora el trabajo</td><td>Las 5 fases: pensar, actuar, verificar, repetir, aprender.</td><td>4</td></tr>
+    <tr><td><b>GRAPH</b></td><td>¿Cómo fluye el trabajo?</td><td>Controla el flujo</td><td>Los 5 elementos: nodos, ramas, sincronización, paralelismo, estado.</td><td>5</td></tr>
+  </table>
+
+  <h3>La pila y el ciclo completo</h3>
+<pre>
+  HARNESS  ──define qué existe──▶  GRAPH  ──enruta el trabajo entre roles──▶  LOOP
+     ▲                                                                       │
+     └─────────── verifica y escribe lo aprendido: el harness queda ─────────┘
+                            un poco mejor que antes
+</pre>
+  <p>La <b>última flecha</b> (LOOP → HARNESS) es la que convierte la pila en un <b>sistema que aprende</b>. Dos consecuencias del orden:</p>
+  <ul>
+    <li>El flujo (GRAPH) <b>no puede enviar una tarea a una herramienta que el harness nunca declaró</b>.</li>
+    <li>El ciclo (LOOP) <b>no puede corregir un problema que nadie registró</b>.</li>
+  </ul>
+
+  <h3>Qué se rompe cuando falta cada capa</h3>
+  <table>
+    <tr><th>Falta…</th><th>Síntoma</th><th>Analogía del taller</th></tr>
+    <tr><td>HARNESS</td><td>El agente <b>no tiene manos</b>: puede razonar y explicar, pero no puede tocar nada.</td><td>No hay máquinas, materiales ni llaves de los armarios.</td></tr>
+    <tr><td>LOOP</td><td>El sistema <b>se degrada</b>: los mismos errores vuelven cada semana porque nadie escribió la lección.</td><td>No hay control de calidad: nadie mide las piezas ni anota lo aprendido.</td></tr>
+    <tr><td>GRAPH</td><td>Los agentes <b>trabajan aislados</b>, repiten trabajo y se pisan entre ellos.</td><td>No hay orden de trabajo: dos hacen la misma pieza y nadie hace la que falta.</td></tr>
+  </table>
+
+  <div class="box key">
+    <b class="t">El cierre del curso en una línea</b>
+    El harness da <b>capacidad</b>. El ciclo evita la <b>degradación</b>. El flujo <b>ordena</b> el trabajo. En ese orden: no tiene sentido ordenar un trabajo que el agente todavía no puede hacer.
+  </div>
+
+  <h3>Tres reglas para seguir después del curso</h3>
+  <ul>
+    <li>Revisá las tres capas <b>una vez al mes</b>, proyecto por proyecto.</li>
+    <li>Cuando algo se repita en <b>tres proyectos</b>, subilo al template.</li>
+    <li>Cuando algo falle <b>dos veces igual</b>, escribilo como lección.</li>
+  </ul>
+</section>
+
+<!-- ============ CLASE 1 ============ -->
+<section class="page">
+  <h2>3. Clase 1 — El sistema de tres capas</h2>
+
+  <h3>3.1 Modelo vs. agente vs. harness</h3>
+  <p>Un <b>modelo de lenguaje</b> es un programa que <b>recibe texto y devuelve texto</b>. Nada más. Por sí solo:</p>
+  <ul>
+    <li>no puede abrir un archivo ni ejecutar un comando,</li>
+    <li>no recuerda la conversación de ayer,</li>
+    <li>no sabe qué día es hoy.</li>
+  </ul>
+  <p>Un <b>agente</b> aparece cuando a ese modelo le damos <b>cuatro cosas</b>:</p>
+  <table>
+    <tr><th>Le damos…</th><th>Para…</th><th>Se concreta en (clase 2)</th></tr>
+    <tr><td>Herramientas</td><td>actuar</td><td>Tools y APIs</td></tr>
+    <tr><td>Información</td><td>recordar</td><td>Memoria y archivos</td></tr>
+    <tr><td>Reglas</td><td>saber qué puede y qué no puede hacer</td><td>Permisos</td></tr>
+    <tr><td>Un entorno</td><td>ejecutarse</td><td>Runtime</td></tr>
+  </table>
+  <p>Ese conjunto es el <b>harness</b>. Fórmula para el examen: <b>agente = modelo + harness</b>.</p>
+
+  <div class="box key">
+    <b class="t">Definición corta (aprendela así)</b>
+    El harness es todo lo que rodea al modelo. El modelo razona; el harness le da <b>manos, memoria y límites</b>. Un modelo excelente con un harness pobre produce un agente inútil.
+  </div>
+
+  <h3>3.2 Los tres significados de “harness”</h3>
+  <p>La palabra viene del inglés y significa <b>arnés</b>: las correas que sujetan algo para que trabaje con seguridad. Aparece en tres contextos que no hay que confundir:</p>
+  <table>
+    <tr><th>Contexto</th><th>Qué significa</th></tr>
+    <tr><td>Testing (<i>test harness</i>)</td><td>El andamiaje alrededor del código para probarlo: datos de prueba (fixtures), ejecutor de tests (runner), simuladores de dependencias (mocks) y comprobaciones (asserts).</td></tr>
+    <tr><td>Integración continua (CI/CD)</td><td>La configuración de algunas plataformas de despliegue: archivos que describen las etapas por las que pasa un cambio.</td></tr>
+    <tr><td><b>Agentes de IA</b> (tema del curso)</td><td>Lo que rodea al modelo para que trabaje: herramientas, memoria, archivos, permisos y entorno de ejecución.</td></tr>
+  </table>
+  <p>Lo común a los tres: <b>el andamiaje que hace posible el trabajo</b> (y permite verificarlo).</p>
+
+  <h3>3.3 Las tres capas y la analogía del taller</h3>
+  <table>
+    <tr><th>Capa</th><th>En el taller</th><th>Sin ella…</th></tr>
+    <tr><td><b>1. HARNESS</b></td><td>El taller y las herramientas: máquinas, materiales, quién tiene llave de qué armario, en qué mesa se trabaja.</td><td>Nadie puede hacer nada, por más que sepa.</td></tr>
+    <tr><td><b>2. LOOP</b></td><td>El control de calidad: cada pieza se mide, si está mal se corrige y lo aprendido se anota.</td><td>El taller empeora con el tiempo.</td></tr>
+    <tr><td><b>3. GRAPH</b></td><td>El orden de trabajo: quién hace qué, en qué orden, quién espera a quién.</td><td>Dos hacen la misma pieza y nadie hace la que falta.</td></tr>
+  </table>
+  <div class="box warn">
+    <b class="t">Trampa frecuente</b>
+    Si las capas se mezclan, terminan apareciendo <b>reglas de flujo dentro de la definición de herramientas</b>. Cada capa responde <b>una</b> pregunta; mantenerlas separadas es parte del diseño.
+  </div>
+</section>
+
+<section class="page">
+  <h3>3.4 Dónde vive cada cosa: global vs. proyecto</h3>
+  <p>Dos niveles: una <b>capa global</b> que define el estándar para todos los proyectos (la <b>fuente única de verdad</b>) y una <b>capa por proyecto</b> que hereda ese estándar y lo personaliza.</p>
+<pre>
+&lt;raiz-de-trabajo&gt;/
+├── .harness/            ← CAPA GLOBAL: la fuente única de verdad
+│   ├── HARNESS.md       qué herramientas, memoria y permisos existen (las 6 dimensiones)
+│   ├── LOOP.md          el ciclo de mejora
+│   ├── GRAPH.md         el flujo entre roles
+│   ├── seed/            el TEMPLATE que heredan los proyectos
+│   ├── bin/             scripts: crear (bootstrap), sincronizar (sync), auditar (audit)
+│   └── registry/        inventario: agentes, hooks, skills y servidores
+│
+└── &lt;proyecto&gt;/
+    ├── .agents/         el harness PERSONALIZADO de este proyecto
+    └── .harness/        auditorías, propuestas y reportes de ESTE proyecto
+</pre>
+  <p class="small">Los nombres son una convención; lo que se evalúa es la <b>separación entre lo global y lo local</b>.</p>
+
+  <div class="box key">
+    <b class="t">La regla que resuelve casi todas las dudas</b>
+    ¿Esto vale para <b>todos</b> los proyectos o <b>solo para este</b>?
+  </div>
+  <table>
+    <tr><th>Si la decisión…</th><th>Va en</th><th>Ejemplo</th></tr>
+    <tr><td>Aplica a todos los proyectos</td><td><b>Global</b></td><td>Agregar un servidor de herramientas nuevo</td></tr>
+    <tr><td>Define el ciclo de trabajo</td><td><b>Global</b></td><td>Cuándo se corre la auditoría</td></tr>
+    <tr><td>Es identidad del proyecto</td><td>Proyecto</td><td>Qué rol cumple el agente en este producto</td></tr>
+    <tr><td>Es un permiso del proyecto</td><td>Proyecto</td><td>Permitir reiniciar un servicio/contenedor concreto</td></tr>
+    <tr><td>Es una auditoría puntual</td><td>Proyecto</td><td>Revisión de seguridad de este mes</td></tr>
+    <tr><td>Es una lección aprendida</td><td>Proyecto</td><td>Qué patrón conviene en los endpoints</td></tr>
+  </table>
+  <p class="small">Truco: solo <b>dos</b> casos van a global (lo que aplica a todos y la definición del ciclo). Los otros cuatro son del proyecto. Ojo: una lección <i>puede</i> ir a las lecciones del agente si aplica a todos los proyectos (clase 4).</p>
+
+  <h3>3.5 Los cuatro errores que se repiten</h3>
+  <table>
+    <tr><th>Error</th><th>Por qué es un error</th><th>Qué hacer en cambio</th></tr>
+    <tr><td><b>1. Duplicar el template</b></td><td>Una copia a mano se <b>desactualiza en silencio</b>.</td><td>Cambiar el template: el proyecto lo recibe en la próxima sincronización.</td></tr>
+    <tr><td><b>2. Editar archivos generados</b></td><td>Son copias automáticas para que otras herramientas las lean; <b>el próximo comando las pisa</b> y perdés el cambio.</td><td>Editar la fuente.</td></tr>
+    <tr><td><b>3. Armar un flujo para todo</b></td><td>Coordinar agentes cuesta: demora entre ellos, lógica repetida, más puntos de falla.</td><td>Un agente que cambia de habilidad. El flujo se gana cuando podés <b>nombrar el problema</b> que resuelve.</td></tr>
+    <tr><td><b>4. Saltearse el aprendizaje</b></td><td>Parece opcional y es la fase que <b>paga</b>. Sin lección escrita la próxima sesión empieza de cero.</td><td>Escribir la lección antes de cerrar.</td></tr>
+  </table>
+
+  <h3>3.6 Glosario (definiciones que pueden preguntarte textualmente)</h3>
+  <table>
+    <tr><th style="width:20%">Término</th><th>Definición</th></tr>
+    <tr><td>Modelo</td><td>Programa que recibe texto y devuelve texto. No actúa por sí mismo.</td></tr>
+    <tr><td>Agente</td><td>Un modelo más un harness: puede usar herramientas y recordar.</td></tr>
+    <tr><td>Tool (herramienta)</td><td>Una acción concreta que el agente puede invocar: leer un archivo, consultar una base de datos, enviar un mensaje.</td></tr>
+    <tr><td>Skill (habilidad)</td><td>Instrucciones para una clase de tarea. <b>No es código</b>: es conocimiento escrito que el agente carga cuando hace falta.</td></tr>
+    <tr><td>Hook</td><td>Script que corre <b>automáticamente</b> en un momento fijo (por ejemplo, antes de cada acción).</td></tr>
+    <tr><td>Contexto</td><td>Todo lo que el modelo tiene “a la vista” en un momento dado. Es <b>limitado</b>; por eso la memoria se guarda en archivos.</td></tr>
+  </table>
+
+  <h3>Autoevaluación — Clase 1</h3>
+  <ol>
+    <li>¿Por qué un modelo excelente con un harness pobre produce un agente inútil?</li>
+    <li>Nombrá las cuatro cosas que convierten un modelo en un agente.</li>
+    <li>¿Por qué se dice que las tres capas son una pila y no tres sistemas paralelos? Da los dos ejemplos.</li>
+    <li>¿Dónde va “cuándo se corre la auditoría”? ¿Y “permitir reiniciar el servicio de pagos”?</li>
+    <li>¿Qué diferencia hay entre una tool y una skill?</li>
+  </ol>
+  <p class="small">Respuestas: 1) porque el modelo solo razona; sin harness no tiene manos, memoria ni límites. 2) herramientas, información, reglas, entorno. 3) el flujo no puede usar una herramienta que el harness no declaró y el ciclo no puede corregir lo que nadie registró. 4) global; proyecto. 5) la tool es una acción invocable; la skill es conocimiento escrito (no código) para una clase de tarea.</p>
+</section>
+
+<!-- ============ CLASE 2 ============ -->
+<section class="page">
+  <h2>4. Clase 2 — Las seis dimensiones del harness</h2>
+  <p>Un harness incompleto <b>casi nunca falla con un error claro</b>. Falla con un agente que “no entendió”: <b>inventa una ruta</b>, <b>pide permiso para algo trivial</b> o <b>repite una pregunta que ya le respondiste</b>. Cuando eso pasa, en general falta una de estas seis dimensiones.</p>
+
+  <table>
+    <tr><th>#</th><th>Dimensión</th><th>Pregunta que responde</th><th>En dos palabras</th></tr>
+    <tr><td>1</td><td><b>Tools</b></td><td>¿Qué acciones puedo invocar?</td><td>Qué puedo invocar</td></tr>
+    <tr><td>2</td><td><b>APIs</b></td><td>¿Qué sistemas externos puedo consultar?</td><td>Qué puedo consultar</td></tr>
+    <tr><td>3</td><td><b>Memoria</b></td><td>¿Qué sé y qué recuerdo entre sesiones?</td><td>Qué sé y recuerdo</td></tr>
+    <tr><td>4</td><td><b>Archivos</b></td><td>¿Dónde leo y dónde escribo?</td><td>Dónde leo y escribo</td></tr>
+    <tr><td>5</td><td><b>Permisos</b></td><td>¿Qué puedo hacer sin preguntar?</td><td>Qué puedo y qué no</td></tr>
+    <tr><td>6</td><td><b>Runtime</b></td><td>¿En qué entorno se ejecuta cada pieza?</td><td>En qué me ejecuto</td></tr>
+  </table>
+  <div class="box mem"><b class="t">Para memorizar el orden</b> <b>T-A-M-A-P-R</b>: <b>T</b>ools, <b>A</b>PIs, <b>M</b>emoria, <b>A</b>rchivos, <b>P</b>ermisos, <b>R</b>untime. (“Tengo Algo Más A Poner Rápido”.)</div>
+
+  <h3>4.1 Tools: el catálogo de acciones</h3>
+  <p>Una tool es una acción concreta que el agente puede pedir. <b>Clave: el modelo no la ejecuta; la pide. El harness la ejecuta y le devuelve el resultado.</b></p>
+  <p>Lo importante es que exista un <b>catálogo central</b> donde esté escrito qué herramientas existen. Sin catálogo, cada habilidad inventa su propia forma de hacer lo mismo y <b>nadie sabe qué está tocando el agente de verdad</b>.</p>
+  <table>
+    <tr><th>Categoría</th><th>Operaciones típicas</th></tr>
+    <tr><td>Archivos</td><td>leer, escribir, listar directorios, buscar texto</td></tr>
+    <tr><td>Repositorio de código</td><td>listar cambios, leer issues, buscar código, abrir propuestas de cambio (pull requests)</td></tr>
+    <tr><td>Base de datos</td><td>listar tablas o colecciones, consultar, contar, agregar</td></tr>
+    <tr><td>Servidor remoto</td><td>ejecutar comandos, subir y bajar archivos</td></tr>
+    <tr><td>Mensajería</td><td>enviar mensajes, leer novedades, adjuntar archivos</td></tr>
+    <tr><td>Infraestructura</td><td>estado de servicios, contenedores, registros (logs), espacio en disco</td></tr>
+    <tr><td>Multimedia</td><td>transcribir audio, procesar imágenes</td></tr>
+  </table>
+  <p>Regla práctica: <b>antes de crear una herramienta nueva, revisá el catálogo</b>; casi siempre ya existe algo parecido.</p>
+
+  <h3>4.2 APIs: los sistemas de afuera</h3>
+  <p>Las herramientas son el <b>cómo</b>; las APIs son el <b>contra qué</b>. Toda conexión externa pasa por el catálogo, nunca por una llamada escondida dentro de una habilidad.</p>
+  <table>
+    <tr><th>Regla</th><th>Qué dice</th><th>Qué pasa si no se cumple</th></tr>
+    <tr><td>1. Una sola puerta de entrada</td><td>Toda conexión externa pasa por el catálogo.</td><td>Nadie puede responder: ¿qué sistemas toca este agente?</td></tr>
+    <tr><td>2. Credenciales fuera del código</td><td>Variables de entorno o gestor de secretos. Nunca en el repositorio, ni en un archivo de ejemplo con el valor real.</td><td>Secretos expuestos.</td></tr>
+    <tr><td>3. Errores visibles</td><td>Una API tiene que fallar “fuerte”.</td><td>Si falla en silencio, el agente sigue con <b>datos vacíos</b> y produce una <b>respuesta inventada</b>.</td></tr>
+    <tr><td>4. Límites declarados</td><td>Cuotas, límites de uso y costos escritos junto a la herramienta.</td><td>El agente no puede decidir si conviene reintentar.</td></tr>
+  </table>
+  <div class="box warn"><b class="t">Pregunta trampa</b> “Una API que falla en silencio es mejor porque no interrumpe al agente.” → <b>Falso.</b> Es <b>peor</b> que una que falla fuerte: produce respuestas inventadas.</div>
+</section>
+
+<section class="page">
+  <h3>4.3 Memoria: cinco archivos con cinco funciones</h3>
+  <p>El modelo olvida todo al terminar la conversación. La memoria son <b>archivos que se vuelven a leer al empezar la siguiente</b>. La pregunta útil no es “¿lo guardo?” sino <b>“¿en cuál de los cinco?”</b>, porque cada uno tiene un ciclo de vida distinto.</p>
+  <table>
+    <tr><th>Archivo</th><th>Qué contiene</th><th>Cada cuánto cambia</th><th>Tamaño típico</th></tr>
+    <tr><td><b>Identidad</b></td><td>Quién es el agente, su rol y sus principios de trabajo</td><td>Casi nunca</td><td>2–8 KB</td></tr>
+    <tr><td><b>Estado</b></td><td>En qué está trabajando y cuál es el próximo paso</td><td><b>Cada sesión</b> (se reescribe)</td><td>3–10 KB</td></tr>
+    <tr><td><b>Bitácora</b></td><td>Qué se hizo y cuándo, en orden</td><td><b>Solo se agrega</b></td><td>50–500 KB (el más grande)</td></tr>
+    <tr><td><b>Preferencias</b></td><td>Cómo quiere trabajar la persona</td><td>Rara vez</td><td>3–5 KB</td></tr>
+    <tr><td><b>Lecciones</b></td><td>Correcciones concretas que no hay que repetir</td><td><b>Solo se agrega</b></td><td>1–15 KB</td></tr>
+  </table>
+  <h4>Ejercicio rápido: ¿en qué archivo va?</h4>
+  <table>
+    <tr><th>Información</th><th>Archivo</th></tr>
+    <tr><td>“Soy el agente de soporte del producto X; priorizo no romper datos de clientes.”</td><td>Identidad</td></tr>
+    <tr><td>“Quedó a medio migrar la tabla de pedidos; próximo paso: correr los tests.”</td><td>Estado</td></tr>
+    <tr><td>“05/12 10:30 — se agregó el endpoint de facturas.”</td><td>Bitácora</td></tr>
+    <tr><td>“La persona prefiere respuestas cortas y en español.”</td><td>Preferencias</td></tr>
+    <tr><td>“Cuando agregues un endpoint, validá la entrada con el esquema común antes de tocar la base, porque…”</td><td>Lecciones</td></tr>
+  </table>
+  <div class="box warn">
+    <b class="t">El error más común con la memoria</b>
+    Escribir todo en la <b>bitácora</b>. La bitácora crece, nadie la lee entera y lo importante queda <b>enterrado</b>. El <b>estado</b> tiene que ser <b>corto y actual</b>; las <b>lecciones</b>, <b>accionables</b>. Si el estado describe lo que pasaba hace tres meses, el agente empieza cada sesión <b>desorientado</b>.
+  </div>
+
+  <h3>4.4 Archivos: dónde lee y dónde escribe</h3>
+  <p>Una estructura estable le permite al agente encontrar las cosas <b>sin buscar a ciegas</b>.</p>
+<pre>
+&lt;proyecto&gt;/
+├── .agents/             ← el harness de ESTE proyecto
+│   ├── AGENTS.md        las reglas del agente (la FUENTE que se edita)
+│   ├── memory/          identidad, estado, bitácora, preferencias, lecciones
+│   ├── PERMISSIONS.md   los tres niveles de permiso
+│   ├── hooks/           scripts automáticos
+│   └── skills/ specs/ tests/
+├── HANDOFF.md           el traspaso: estado real y cómo correr el proyecto
+└── .harness/            auditorías, propuestas y reportes
+</pre>
+  <ul>
+    <li>La <b>memoria del agente va aparte del código</b>: no se mezcla con los archivos del producto.</li>
+    <li><b>Regla de oro</b>: si un archivo ya existe en el template global, <b>no lo dupliques</b> en el proyecto.</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h3>4.5 Permisos: tres niveles, no dos</h3>
+  <table>
+    <tr><th>Nivel</th><th>Significa</th><th>Ejemplos típicos</th></tr>
+    <tr><td style="color:#1e7e34"><b>Permitir</b> (verde)</td><td>Ejecutar sin confirmar</td><td>Leer archivos, ver el estado del repositorio, correr tests locales</td></tr>
+    <tr><td style="color:#b9770e"><b>Preguntar</b> (amarillo)</td><td>Confirmar siempre</td><td>Publicar cambios, instalar dependencias, reiniciar servicios</td></tr>
+    <tr><td style="color:#c0392b"><b>Prohibir</b> (rojo)</td><td>Nunca ejecutar</td><td>Borrados masivos, reescribir el historial del repositorio, fuerza bruta</td></tr>
+  </table>
+  <div class="box key"><b class="t">La regla práctica</b> <b>Generoso</b> en lo que solo lee · <b>cauto</b> en lo que sale de la máquina · <b>cortísimo</b> en la lista de prohibido.</div>
+  <p><b>El error típico: dejar todo en “preguntar”.</b> Parece seguro, pero el agente pregunta tanto que deja de ser útil y la persona termina <b>aprobando sin leer</b>, que es justo lo que los permisos buscaban evitar. Es decir: <i>demasiada</i> confirmación termina siendo <i>menos</i> segura.</p>
+  <p><b>La lista de prohibido</b>: corta y absoluta. Si tiene veinte entradas con excepciones, nadie la respeta (y el agente tampoco). Tres o cuatro reglas claras valen más que una política larga.</p>
+  <h4>Clasificá (practicá)</h4>
+  <table>
+    <tr><th>Acción</th><th>Nivel</th><th>Por qué</th></tr>
+    <tr><td>Buscar texto en los archivos del proyecto</td><td>Permitir</td><td>Solo lee</td></tr>
+    <tr><td>Correr los tests locales</td><td>Permitir</td><td>Local, no sale de la máquina</td></tr>
+    <tr><td>Instalar una dependencia nueva</td><td>Preguntar</td><td>Cambia el entorno / trae código de afuera</td></tr>
+    <tr><td>Publicar (push) los cambios</td><td>Preguntar</td><td>Sale de la máquina</td></tr>
+    <tr><td>Reiniciar un servicio</td><td>Preguntar</td><td>Afecta a otros</td></tr>
+    <tr><td>Reescribir el historial del repositorio</td><td>Prohibir</td><td>Destructivo e irreversible para otros</td></tr>
+    <tr><td>Borrar todos los archivos de una carpeta de datos</td><td>Prohibir</td><td>Borrado masivo</td></tr>
+  </table>
+
+  <h3>4.6 Runtime: en qué se ejecuta cada pieza</h3>
+  <p>Si no está escrito dónde corre cada cosa, el agente <b>asume, y asume mal</b>. Es la dimensión que más se olvida y la que produce los errores <b>más desconcertantes</b>: <b>el código está bien, pero el entorno no es el que el agente creía</b>.</p>
+  <table>
+    <tr><th>Componente</th><th>Qué hay que dejar declarado</th></tr>
+    <tr><td>El agente</td><td>Lenguaje y versión mínima del entorno</td></tr>
+    <tr><td>Servidores de herramientas</td><td>Dónde se instalan y cómo se arrancan</td></tr>
+    <tr><td>Hooks</td><td>En qué intérprete corren, <b>en cada sistema operativo del equipo</b></td></tr>
+    <tr><td>Servidores remotos</td><td>Sistema operativo, versiones y forma de acceso</td></tr>
+    <tr><td>Bases de datos</td><td>Dónde viven y cómo se conecta el agente</td></tr>
+    <tr><td>Tests</td><td>Con qué comando se corren y qué necesitan instalado</td></tr>
+  </table>
+
+  <h3>Autoevaluación — Clase 2</h3>
+  <ol>
+    <li>¿Quién ejecuta una tool: el modelo o el harness?</li>
+    <li>Nombrá las cuatro reglas de las APIs.</li>
+    <li>¿Qué dos archivos de memoria “solo se agregan”? ¿Cuál se reescribe cada sesión?</li>
+    <li>¿Por qué dejar todo en “preguntar” es <i>menos</i> seguro?</li>
+    <li>El código funciona en tu computadora pero el hook falla en la de un compañero con otro sistema operativo. ¿Qué dimensión falta?</li>
+  </ol>
+  <p class="small">Respuestas: 1) el harness; el modelo la pide. 2) una sola puerta de entrada, credenciales fuera del código, errores visibles, límites declarados. 3) bitácora y lecciones; estado. 4) porque la persona termina aprobando sin leer. 5) runtime (no se declaró en qué intérprete corre el hook en cada sistema operativo).</p>
+</section>
+
+<!-- ============ CLASE 3 ============ -->
+<section class="page">
+  <h2>5. Clase 3 — El template y la carpeta del agente</h2>
+  <p>¿Cómo evitamos armar el harness a mano cada vez? Con un <b>template</b>: un conjunto de archivos que define cómo se ve un proyecto con harness completo, del que <b>todos</b> los proyectos parten. Es la <b>fuente canónica</b>.</p>
+  <div class="box key">
+    <b class="t">Por qué template y no copiar y pegar</b>
+    Copiar funciona la primera vez. El problema aparece en la <b>mejora número diez</b>: hay que aplicarla en veinte proyectos a mano, y en tres se olvida. Con un template, la mejora <b>se escribe una vez y llega a todos con un comando</b> (en la próxima sincronización). El template <b>evoluciona</b>.
+  </div>
+
+  <h3>5.1 Qué trae el template (7 partes)</h3>
+  <table>
+    <tr><th>Parte</th><th>Qué incluye</th></tr>
+    <tr><td>Reglas</td><td>El archivo que le dice al agente cómo trabajar en este proyecto</td></tr>
+    <tr><td>Memoria vacía</td><td>Los cinco archivos, con <b>marcadores</b> de lo que falta completar</td></tr>
+    <tr><td>Permisos</td><td>Una base segura de los tres niveles, lista para ajustar</td></tr>
+    <tr><td>Hooks</td><td>Los scripts automáticos, para cada sistema operativo</td></tr>
+    <tr><td>Plantillas de tareas</td><td>Formatos para describir un error, una mejora o una refactorización</td></tr>
+    <tr><td>Tests</td><td>Pruebas <b>de los propios hooks</b>, para que un hook roto no rompa las sesiones</td></tr>
+    <tr><td>Archivos de la raíz</td><td>Los que no van dentro de la carpeta del agente, como el punto de entrada</td></tr>
+  </table>
+
+  <h3>5.2 Dos comandos, dos situaciones (+ auditoría)</h3>
+  <table>
+    <tr><th>Situación</th><th>Operación</th><th>Comando de ejemplo</th><th>Riesgo</th></tr>
+    <tr><td>Proyecto <b>nuevo</b></td><td><b>Crear</b>: genera la estructura completa desde cero. Todo viene del template; no hay nada que preservar.</td><td><code>harness bootstrap &lt;proyecto&gt;</code></td><td>Operación <b>segura</b></td></tr>
+    <tr><td>Proyecto <b>existente</b></td><td><b>Sincronizar</b>: trae novedades del template y <b>preserva lo personalizado</b>.</td><td><code>harness sync &lt;proyecto&gt;</code></td><td>Operación <b>delicada</b>: revisar el resultado antes de guardar</td></tr>
+    <tr><td>Ver todos</td><td><b>Auditar</b>: estado de todos los proyectos.</td><td><code>harness audit</code></td><td>Solo lee</td></tr>
+  </table>
+  <p class="small">Los nombres de los comandos varían según la implementación; la distinción <b>crear / sincronizar / auditar</b> no.</p>
+
+  <h3>5.3 Los cinco pasos del alta</h3>
+  <p>El comando crea la <b>estructura</b>; el <b>contenido</b> lo ponés vos. Esa parte no se puede automatizar porque es justamente el conocimiento del proyecto.</p>
+  <ol>
+    <li><b>Correr el comando</b> — crear o sincronizar, según el caso.</li>
+    <li><b>Llenar los archivos base</b> — reglas, identidad, preferencias, estado, traspaso y permisos. Un <b>hook de inicio avisa en cada sesión cuáles siguen vacíos</b> o con texto de ejemplo.</li>
+    <li><b>Agregar las habilidades propias</b> — solo las que este proyecto necesita de verdad.</li>
+    <li><b>Configurar los hooks</b> — en el intérprete de cada sistema operativo del equipo.</li>
+    <li><b>Ajustar las herramientas</b> — dejar activas solo las que el proyecto usa.</li>
+  </ol>
+  <div class="box mem"><b class="t">Para memorizar</b> <b>C-L-A-C-A</b>: <b>C</b>orrer, <b>L</b>lenar, <b>A</b>gregar skills, <b>C</b>onfigurar hooks, <b>A</b>justar tools.</div>
+</section>
+
+<section class="page">
+  <h3>5.4 Tres archivos que se confunden (+ el traspaso)</h3>
+  <p>Esta confusión es <b>la causa más frecuente de cambios que se pierden</b>.</p>
+  <table>
+    <tr><th>Archivo</th><th>Dónde vive</th><th>¿Se edita?</th><th>Qué contiene</th></tr>
+    <tr><td><b>1. Las reglas (la fuente)</b></td><td>Dentro de la carpeta del agente (ej. <code>.agents/AGENTS.md</code>)</td><td><b>SÍ. Este es el que se edita.</b></td><td>Cómo trabajar en este proyecto: convenciones, límites, lo que conviene saber.</td></tr>
+    <tr><td><b>2. La copia generada</b></td><td>En la raíz del proyecto, para que otras herramientas la lean</td><td><b>NO.</b> Se regenera desde la fuente; el próximo comando la pisa.</td><td>Lo mismo que la fuente, copiado automáticamente.</td></tr>
+    <tr><td><b>3. El punto de entrada</b></td><td>En la raíz</td><td>Casi nunca</td><td>Un archivo corto que <b>importa las reglas y el traspaso</b>. Es <b>lo primero que lee el agente</b>. No debería tener contenido propio, <b>solo referencias</b>.</td></tr>
+    <tr><td><b>+ El traspaso (HANDOFF)</b></td><td>En la raíz (<code>HANDOFF.md</code>)</td><td>Sí, seguido</td><td>El <b>estado real</b>: en qué quedó el trabajo, qué sigue y cómo correr el proyecto.</td></tr>
+  </table>
+  <div class="box key"><b class="t">Criterio del traspaso</b> Si mañana no sabrías por dónde seguir, el traspaso está <b>incompleto</b>. Escribilo como si lo fuera a tomar otra persona que no conoce el proyecto.</div>
+
+  <h3>5.5 Hooks: lo que corre solo</h3>
+  <p>Un hook es un script que se ejecuta <b>automáticamente en un momento fijo</b>. No hay que invocarlo: <b>el harness lo dispara</b>. Son la diferencia entre <b>un conjunto de buenas intenciones</b> y <b>un sistema que efectivamente se cumple</b>.</p>
+  <table>
+    <tr><th>Hook</th><th>Cuándo dispara</th><th>Qué hace</th></tr>
+    <tr><td><b>Inicio de sesión</b></td><td>Al abrir</td><td>Carga identidad, estado, bitácora y lecciones; avisa de lo que falta completar</td></tr>
+    <tr><td><b>Antes de una acción</b></td><td>Antes de cada herramienta</td><td>Registra el intento y <b>puede bloquearlo</b> según los permisos</td></tr>
+    <tr><td><b>Después de una acción</b></td><td>Al terminar la herramienta</td><td>Sugiere guardar los cambios y actualizar la memoria</td></tr>
+    <tr><td><b>Fin de sesión</b></td><td>Al cerrar</td><td>Cierra la bitácora y deja el estado listo para la próxima</td></tr>
+  </table>
+  <ul>
+    <li><b>Doble implementación</b>: cada hook existe para cada sistema operativo del equipo. Un hook que solo corre en un sistema es un hook que <b>la mitad del equipo no tiene</b>.</li>
+    <li><b>Se testean</b>: un hook roto <b>no rompe una sesión, rompe todas</b>.</li>
+  </ul>
+  <div class="box tip"><b class="t">Conexión entre clases</b> El hook <b>antes de una acción</b> es el que <b>hace cumplir los permisos</b> (clase 2). El hook de <b>inicio</b> es el que <b>vuelve a poner las lecciones en contexto</b> (clase 4). Por eso los hooks son el puente entre “lo que está escrito” y “lo que realmente pasa”.</div>
+
+  <h3>Autoevaluación — Clase 3</h3>
+  <ol>
+    <li>¿Por qué “sincronizar” es la operación delicada y “crear” la segura?</li>
+    <li>Editaste la copia de las reglas que está en la raíz y al día siguiente tu cambio desapareció. ¿Qué pasó y qué debiste hacer?</li>
+    <li>¿Qué contiene el punto de entrada?</li>
+    <li>¿Qué hook puede bloquear una acción? ¿Según qué?</li>
+    <li>¿Por qué el template incluye tests de los hooks?</li>
+  </ol>
+  <p class="small">Respuestas: 1) sync debe preservar lo personalizado y puede pisarlo; crear no tiene nada que preservar. 2) editaste un archivo generado y el comando lo regeneró; debías editar la fuente (las reglas dentro de la carpeta del agente). 3) solo referencias: importa las reglas y el traspaso. 4) el hook antes de una acción, según los permisos. 5) porque un hook roto rompe todas las sesiones.</p>
+</section>
+
+<!-- ============ CLASE 4 ============ -->
+<section class="page">
+  <h2>6. Clase 4 — El ciclo de mejora (LOOP)</h2>
+  <p>Un buen harness da <b>capacidad</b>. El ciclo de mejora evita que esa capacidad <b>se degrade</b>. En una frase: <b>cada tarea tiene que dejar el sistema mejor de como lo encontró</b>.</p>
+  <table>
+    <tr><th>Sin ciclo</th><th>Con ciclo</th></tr>
+    <tr><td>La lección queda en la cabeza de quien estaba en esa sesión. La semana siguiente, otra sesión comete <b>el mismo error</b>.</td><td>El error se arregla <b>una vez</b>: queda escrito y el <b>hook de inicio</b> lo vuelve a poner en contexto.</td></tr>
+  </table>
+<pre>
+  PENSAR → ACTUAR → VERIFICAR → REPETIR → APRENDER
+              ▲          │
+              └─ si falló┘     La flecha de vuelta hace que un fallo NO termine la tarea.
+</pre>
+
+  <h3>6.1 Las cinco fases</h3>
+  <table>
+    <tr><th>Fase</th><th>Qué hace</th><th>Qué produce</th></tr>
+    <tr><td><b>Pensar</b></td><td>Analiza la tarea, lee el código relevante, identifica dependencias</td><td>Un plan de acción</td></tr>
+    <tr><td><b>Actuar</b></td><td>Ejecuta el plan y guarda los cambios</td><td>Código y registro de cambios</td></tr>
+    <tr><td><b>Verificar</b></td><td>Revisa con tests, linter, auditoría y revisión del cambio</td><td>Aprobado o rechazado</td></tr>
+    <tr><td><b>Repetir</b></td><td>Si falló, vuelve a actuar con un plan mejorado</td><td>Una nueva iteración</td></tr>
+    <tr><td><b>Aprender</b></td><td>Documenta la lección en forma accionable</td><td>Una lección escrita</td></tr>
+  </table>
+  <div class="box tip"><b class="t">Pensar no es opcional</b> Tres líneas de plan antes de tocar código ahorran la mayoría de los reintentos. Cuando los reintentos suben, el problema casi siempre está acá: el agente empezó a actuar <b>sin entender la tarea</b>.</div>
+
+  <h3>6.2 Verificar: la fase que más se saltea</h3>
+  <p>Actuar da <b>sensación de progreso</b>, así que la tentación es cerrar ahí. Verificar tiene <b>cuatro capas</b> y <b>ninguna reemplaza a otra</b>: cada una encuentra una clase distinta de problema. Saltear una deja un <b>punto ciego entero</b>.</p>
+  <table>
+    <tr><th>Capa</th><th>Qué pregunta responde</th><th>Qué NO encuentra</th></tr>
+    <tr><td><b>1. Tests</b></td><td>¿El código hace lo que dice que hace?</td><td>Problemas de estilo o de diseño</td></tr>
+    <tr><td><b>2. Linter</b></td><td>¿Está escrito como el resto del proyecto?</td><td>Errores de lógica</td></tr>
+    <tr><td><b>3. Auditoría del harness</b></td><td>¿La estructura sigue siendo coherente?</td><td>Bugs en el código</td></tr>
+    <tr><td><b>4. Revisión del cambio</b></td><td>¿Hay errores de lógica en lo que se tocó?</td><td>Lo que no está en el cambio</td></tr>
+  </table>
+  <div class="box warn"><b class="t">Pregunta típica</b> “Si los tests pasan, ¿hace falta el linter?” → <b>Sí.</b> Los tests no encuentran problemas de estilo; el linter no encuentra errores de lógica. Las cuatro miran lugares distintos.</div>
+
+  <h3>6.3 Aprender: la fase que paga</h3>
+  <p>Una lección sirve si <b>la próxima sesión actúa distinto al leerla</b>. Si solo describe lo que pasó, es <b>bitácora</b>, no lección.</p>
+  <table>
+    <tr><th style="width:14%"></th><th>Ejemplo</th></tr>
+    <tr><td style="color:#1e7e34"><b>SIRVE</b></td><td>“Cuando implementes validación de datos de entrada, definí el esquema ANTES de la función que lo usa, para evitar validar dos veces lo mismo.”</td></tr>
+    <tr><td style="color:#c0392b"><b>NO SIRVE</b></td><td>“Hubo un problema con la validación y se arregló.”</td></tr>
+  </table>
+  <ul>
+    <li><b>Formato</b>: <b>en qué situación</b> + <b>qué hacer</b> + <b>por qué</b>. En <b>imperativo</b>, como una instrucción.</li>
+    <li><b>Destino</b>: las lecciones del <b>proyecto</b>, o las del <b>agente</b> si aplican a todos los proyectos.</li>
+    <li><b>Momento</b>: <b>antes de cerrar la sesión</b>, no “cuando haya tiempo”.</li>
+  </ul>
+  <h4>Practicá: convertí en lección</h4>
+  <p><i>Mala:</i> “El deploy falló porque faltaba una variable de entorno.”<br>
+  <i>Buena:</i> “<b>Antes de desplegar</b> (situación), <b>verificá que todas las variables de entorno declaradas existan en el servidor</b> (qué hacer), <b>porque una variable faltante rompe el arranque sin dar un error claro</b> (por qué).”</p>
+</section>
+
+<section class="page">
+  <h3>6.4 Cuándo corre el ciclo (los cinco disparadores)</h3>
+  <p>El ciclo no es algo que uno recuerde hacer: <b>se dispara solo</b>.</p>
+  <table>
+    <tr><th>Momento</th><th>Quién lo corre</th><th>Qué hace</th></tr>
+    <tr><td>Al terminar una tarea</td><td>El orquestador</td><td>El ciclo completo, de principio a fin</td></tr>
+    <tr><td>Al guardar un cambio</td><td>Hook posterior</td><td>Registra automáticamente lo aprendido</td></tr>
+    <tr><td>Al iniciar sesión</td><td>Hook de inicio</td><td>Carga identidad, estado, bitácora y lecciones</td></tr>
+    <tr><td>Semanal</td><td>Tarea programada</td><td>Audita las habilidades y propone mejoras</td></tr>
+    <tr><td>Mensual</td><td>Tarea programada</td><td>Síntesis del mes y limpia lo que sobra</td></tr>
+  </table>
+
+  <h3>6.5 Quién hace el trabajo: las cuatro herramientas de mejora</h3>
+  <table>
+    <tr><th>Herramienta</th><th>Qué hace</th></tr>
+    <tr><td>1. Auditor</td><td>Revisa las skills por capas y devuelve una <b>calificación</b>.</td></tr>
+    <tr><td>2. Optimizador de skills</td><td>Mejora automáticamente las que quedan <b>por debajo del umbral</b>.</td></tr>
+    <tr><td>3. Aprendizaje continuo</td><td>Aprende de las <b>ejecuciones reales</b>, no de la documentación.</td></tr>
+    <tr><td>4. Orquestador de mejora</td><td>Coordina a los anteriores y <b>decide qué tocar primero</b>.</td></tr>
+  </table>
+
+  <h3>6.6 Métricas: cómo saber si funciona</h3>
+  <p>Si los reintentos se acumulan, el problema <b>rara vez es el modelo</b>: es que las lecciones <b>no se escriben, o no se leen</b>.</p>
+  <table>
+    <tr><th>Métrica</th><th>Objetivo</th><th>Si no se cumple, significa…</th></tr>
+    <tr><td>Tareas sin reintento</td><td><b>más del 70 %</b></td><td>Falta contexto en las reglas del proyecto</td></tr>
+    <tr><td>Tareas con un reintento</td><td><b>menos del 25 %</b></td><td>Normal: es el rango esperado</td></tr>
+    <tr><td>Tareas con más de tres reintentos</td><td><b>menos del 5 %</b></td><td>La lección existe pero <b>no se está aplicando</b></td></tr>
+    <tr><td>Tiempo por ciclo</td><td><b>minutos, no horas</b></td><td>La tarea está mal recortada: <b>partila</b></td></tr>
+    <tr><td>Lecciones nuevas por semana</td><td><b>entre 3 y 5</b></td><td>La fase de aprender se está salteando</td></tr>
+  </table>
+  <div class="box mem"><b class="t">Para memorizar los números</b> <b>70 – 25 – 5</b> (sin reintento / uno / más de tres) · <b>minutos</b> por ciclo · <b>3 a 5</b> lecciones por semana. Notá que 70 + 25 + 5 = 100.</div>
+  <div class="box warn"><b class="t">Cuidado con las causas</b> Muchas preguntas dan el síntoma y piden la causa. <b>Pocas tareas sin reintento</b> → faltan reglas/contexto. <b>Muchas con más de tres</b> → la lección existe pero no se aplica. <b>Pocas lecciones</b> → no se está aprendiendo. <b>Ciclos de horas</b> → tarea demasiado grande.</div>
+
+  <h3>Autoevaluación — Clase 4</h3>
+  <ol>
+    <li>Nombrá las cinco fases en orden y qué produce cada una.</li>
+    <li>¿Qué capa de verificación encuentra errores de estilo? ¿Cuál encuentra si la estructura del harness sigue coherente?</li>
+    <li>¿Cuál es la diferencia entre una lección y una entrada de bitácora?</li>
+    <li>El 12 % de las tareas necesitan más de tres reintentos. ¿Qué indica?</li>
+    <li>¿Quién corre el ciclo al iniciar sesión? ¿Y semanalmente?</li>
+  </ol>
+  <p class="small">Respuestas: 1) pensar (plan), actuar (código y registro), verificar (aprobado/rechazado), repetir (nueva iteración), aprender (lección escrita). 2) linter; auditoría del harness. 3) la lección hace que la próxima sesión actúe distinto (imperativo: situación, qué, por qué); la bitácora solo cuenta lo que pasó. 4) supera el 5 %: la lección existe pero no se aplica. 5) el hook de inicio; una tarea programada.</p>
+</section>
+
+<!-- ============ CLASE 5 ============ -->
+<section class="page">
+  <h2>7. Clase 5 — El flujo de trabajo (GRAPH)</h2>
+  <p>La tercera capa responde: <b>quién hace qué, en qué orden y cómo se sincronizan</b>. Es la capa que <b>más se arma de más</b>.</p>
+  <div class="box key">
+    <b class="t">Regla de decisión: empezá con un solo agente</b>
+    Un agente con varias habilidades resuelve la mayoría de los casos. Sumá otro agente <b>solo cuando puedas nombrar el problema que arregla</b>:
+    <ol>
+      <li><b>Desborde de contexto</b> (no entra todo en lo que un agente puede tener a la vista),</li>
+      <li><b>Revisión con ojos independientes</b>,</li>
+      <li><b>Trabajo realmente paralelo</b>.</li>
+    </ol>
+    Un agente que cambia de habilidad reemplaza a muchos subagentes, <b>sin demora entre ellos ni lógica repetida</b>.
+  </div>
+  <p>Lo difícil de coordinar varios agentes <b>no es escribir las instrucciones</b> (el prompt): es poder <b>observar</b> qué pasó cuando algo falla y poder <b>gobernar</b> el flujo cuando hay que frenarlo. Eso hay que estar dispuesto a construirlo antes de sumar el segundo agente.</p>
+
+  <h3>7.1 Los cinco elementos</h3>
+  <table>
+    <tr><th>Elemento</th><th>Qué es</th><th>En una palabra</th></tr>
+    <tr><td><b>Nodos</b></td><td>Cada nodo es un rol con sus habilidades</td><td>Quién</td></tr>
+    <tr><td><b>Ramas</b></td><td>Bifurcaciones que cambian el camino según un resultado</td><td>Decisión</td></tr>
+    <tr><td><b>Sincronización</b></td><td>El punto donde varios caminos tienen que converger</td><td>Espera</td></tr>
+    <tr><td><b>Paralelismo</b></td><td>Tareas independientes corriendo a la vez</td><td>A la vez</td></tr>
+    <tr><td><b>Estado</b></td><td>Lo que se guarda para saber dónde está cada tarea</td><td>Dónde va</td></tr>
+  </table>
+
+  <h3>7.2 Los nodos: los roles</h3>
+  <p>Un nodo <b>no es una persona ni un programa distinto: es un rol</b>, con un propósito claro y un conjunto acotado de habilidades. El valor de separarlos es que cada uno mira el trabajo <b>con otros ojos</b>.</p>
+  <table>
+    <tr><th>Rol</th><th>Cuándo activa</th><th>De qué se ocupa</th></tr>
+    <tr><td>Análisis</td><td>Al empezar</td><td>Clarificar qué se pide y escribir los <b>criterios de aceptación</b></td></tr>
+    <tr><td>Implementación</td><td>Con el plan listo</td><td>Escribir el código y sus tests</td></tr>
+    <tr><td>Revisión</td><td>Con el código listo</td><td>Arquitectura y coherencia, con ojos independientes</td></tr>
+    <tr><td>Pruebas</td><td>Antes de publicar</td><td>Verificar el comportamiento de punta a punta</td></tr>
+    <tr><td>Operaciones</td><td>Al publicar</td><td>Despliegue, infraestructura y vuelta atrás si hace falta</td></tr>
+    <tr><td>Seguridad</td><td>Si toca datos sensibles</td><td>Revisar accesos, secretos y configuración</td></tr>
+    <tr><td>Coordinación</td><td><b>Siempre</b></td><td>Decidir qué nodo sigue y mantener el estado</td></tr>
+  </table>
+
+  <h3>7.3 Ramas, sincronización y estado</h3>
+<pre>
+RAMA     ¿El código pasó los tests?
+           ├── SÍ → continúa a revisión
+           └── NO → vuelve a implementación, con el error como entrada
+
+ESPERA   implementación ─→ revisión ─┐
+                                     ├─→ pruebas (espera a los dos)
+         implementación ─→ revisión ─┘
+</pre>
+  <p>El <b>estado</b> es lo que permite que una tarea <b>sobreviva a la sesión en la que empezó</b>. Sin estado, si algo se corta, nadie sabe en qué nodo quedó el trabajo.</p>
+  <table>
+    <tr><th>Campo del estado</th><th>Para qué sirve</th></tr>
+    <tr><td>Nodo actual</td><td>Saber dónde está la tarea ahora mismo</td></tr>
+    <tr><td>Identificador de tarea</td><td>Seguirla entre sesiones y entre agentes</td></tr>
+    <tr><td>Historial</td><td>Ver por dónde pasó y <b>cuántas veces volvió atrás</b></td></tr>
+    <tr><td>Situación</td><td><b>Pendiente, en curso, terminada o fallida</b></td></tr>
+  </table>
+</section>
+
+<section class="page">
+  <h3>7.4 Los cinco patrones que se repiten</h3>
+  <table>
+    <tr><th>Patrón</th><th>Cómo funciona</th><th>Cuándo usarlo</th></tr>
+    <tr><td>1. Lineal</td><td>Cada rol pasa al siguiente, sin vuelta atrás</td><td>Trabajo simple y sin ambigüedad</td></tr>
+    <tr><td>2. Con reintento</td><td>La revisión puede rechazar y devolver el trabajo</td><td><b>El más común en la práctica</b></td></tr>
+    <tr><td>3. Ramas paralelas</td><td>Dos frentes avanzan a la vez, con un punto de encuentro antes de revisar</td><td>Partes independientes</td></tr>
+    <tr><td>4. Escalar a la persona</td><td>El nodo pregunta y espera respuesta en lugar de adivinar</td><td>Ambigüedad real</td></tr>
+    <tr><td>5. Con revisión de seguridad</td><td>Se suma el nodo de seguridad</td><td><b>Obligatorio</b> con accesos, pagos o datos sensibles</td></tr>
+  </table>
+
+  <h3>7.5 Un flujo real, de punta a punta</h3>
+<pre>
+[PEDIDO]          "agregar un medio de pago nuevo"
+[ESTADO]          tarea creada   situación=pendiente   nodo=análisis
+[análisis]        clarifica y escribe criterios     → nodo=implementación
+[implementación]  código + tests en verde           → nodo=revisión
+[rama]            ¿pasó los tests?  SÍ → continúa
+[revisión]        encuentra un detalle menor        → nodo=implementación   (patrón con reintento)
+[implementación]  aplica el arreglo                 → nodo=revisión
+[revisión]        aprueba                           → nodo=pruebas
+[paralelo]        pruebas │ preparación del despliegue → encuentro (sincronización)
+[operaciones]     publica                           → situación=terminada
+[LECCIÓN]         "tomó cuatro iteraciones: definir el esquema desde el inicio"
+</pre>
+  <p>Fijate en tres cosas que suelen preguntar: (1) aparecen <b>los cinco elementos</b> (nodos, rama, sincronización en el encuentro, paralelismo, estado); (2) como toca <b>pagos</b>, en un caso real correspondería sumar el patrón con <b>revisión de seguridad</b>; (3) <b>el ciclo de mejora aparece al final</b>: el flujo termina dejando una lección (GRAPH → LOOP).</p>
+
+  <h3>7.6 El mismo modelo, dos implementaciones</h3>
+  <p>El modelo asume un <b>orquestador externo</b> (procesos separados por rol). Pero se traduce a una <b>sesión interactiva con un solo agente</b>. <b>Si no hay orquestador corriendo, no simules procesos separados: usá subagentes.</b></p>
+  <table>
+    <tr><th>Concepto</th><th>Orquestador externo</th><th>Agente único en sesión</th></tr>
+    <tr><td>Nodos</td><td>Un proceso por rol</td><td>Subagentes dentro de la misma sesión</td></tr>
+    <tr><td>Paralelismo</td><td>Varios procesos a la vez</td><td>Varios subagentes lanzados juntos</td></tr>
+    <tr><td>Sincronización</td><td>Revisar una bandeja de entrada</td><td>La espera de resultados de los subagentes</td></tr>
+    <tr><td>Estado</td><td>Un archivo persistente</td><td>El contexto más una lista de tareas</td></tr>
+    <tr><td>Enrutado</td><td>Por mensaje o mención de rol</td><td>La propia persona, en la conversación</td></tr>
+  </table>
+  <p>Los dos modelos <b>pueden coexistir</b>: no son excluyentes.</p>
+
+  <h3>Autoevaluación — Clase 5</h3>
+  <ol>
+    <li>Nombrá las tres razones válidas para sumar un segundo agente.</li>
+    <li>¿Qué elemento del grafo es “la espera”? ¿Cuál es “la decisión”?</li>
+    <li>¿Qué rol está activo siempre?</li>
+    <li>¿Cuál es el patrón más común? ¿Cuál es obligatorio con pagos?</li>
+    <li>En una sesión sin orquestador, ¿cómo se implementa el estado? ¿Y el enrutado?</li>
+    <li>¿Qué cuatro valores puede tomar el campo “situación”?</li>
+  </ol>
+  <p class="small">Respuestas: 1) desborde de contexto, revisión independiente, trabajo realmente paralelo. 2) sincronización; ramas. 3) coordinación. 4) con reintento; con revisión de seguridad. 5) contexto + lista de tareas; la propia persona en la conversación. 6) pendiente, en curso, terminada, fallida.</p>
+</section>
+
+<!-- ============ DIAGNÓSTICO ============ -->
+<section class="page">
+  <h2>8. Diagnóstico por síntomas: “¿qué está fallando?”</h2>
+  <p>En un examen de casos te describen <b>lo que pasa</b> y vos tenés que decir <b>qué capa o dimensión falta</b> y <b>cómo se arregla</b>. Estudiá esta tabla leyendo el síntoma y tapando las otras dos columnas.</p>
+  <table>
+    <tr><th style="width:38%">Síntoma</th><th style="width:22%">Capa / dimensión</th><th>Arreglo</th></tr>
+    <tr><td>El agente explica perfecto qué haría, pero no puede tocar nada.</td><td>HARNESS (no hay tools)</td><td>Declarar las herramientas en el catálogo.</td></tr>
+    <tr><td>El agente inventa una ruta de archivo.</td><td>Archivos (y/o runtime)</td><td>Estructura estable y documentada del proyecto; declarar dónde vive cada cosa.</td></tr>
+    <tr><td>Pide permiso para leer un archivo.</td><td>Permisos</td><td>Pasar lecturas a “permitir”.</td></tr>
+    <tr><td>La persona aprueba todo sin leer.</td><td>Permisos (todo en “preguntar”)</td><td>Ser generoso en lectura; dejar “preguntar” solo para lo que sale de la máquina.</td></tr>
+    <tr><td>Repite una pregunta que ya le respondiste.</td><td>Memoria (preferencias / lecciones)</td><td>Guardarlo en el archivo correcto, que se lea al iniciar.</td></tr>
+    <tr><td>Empieza cada sesión desorientado, hablando de algo de hace meses.</td><td>Memoria: estado desactualizado</td><td>Estado corto y actual, reescrito cada sesión (hook de fin).</td></tr>
+    <tr><td>La información importante está “en algún lado” pero nadie la encuentra.</td><td>Memoria: todo en la bitácora</td><td>Mover a estado (actual) o lecciones (accionables).</td></tr>
+    <tr><td>Respuesta inventada a partir de datos vacíos.</td><td>APIs: falla en silencio</td><td>Errores visibles.</td></tr>
+    <tr><td>Nadie sabe qué sistemas externos toca el agente.</td><td>APIs / Tools: sin puerta única ni catálogo</td><td>Toda conexión pasa por el catálogo.</td></tr>
+    <tr><td>Una clave de acceso aparece en el repositorio.</td><td>APIs: regla 2</td><td>Variables de entorno o gestor de secretos.</td></tr>
+    <tr><td>Reintenta sin parar contra un servicio con cuota.</td><td>APIs: límites no declarados</td><td>Escribir cuotas y costos junto a la herramienta.</td></tr>
+    <tr><td>El código está bien pero falla en otro equipo / servidor.</td><td>Runtime</td><td>Declarar versiones, intérprete por sistema operativo, forma de acceso.</td></tr>
+    <tr><td>Un hook funciona en un sistema operativo y no en otro.</td><td>Runtime / Hooks</td><td>Doble implementación y tests de hooks.</td></tr>
+    <tr><td>Todas las sesiones fallan al arrancar.</td><td>Hook roto</td><td>Testear los hooks (vienen en el template).</td></tr>
+    <tr><td>Un cambio desapareció tras correr el comando.</td><td>Template: editaste un archivo generado</td><td>Editar la fuente.</td></tr>
+    <tr><td>Una mejora quedó aplicada en 17 de 20 proyectos.</td><td>Template: se copió a mano</td><td>Cambiar el template y sincronizar.</td></tr>
+    <tr><td>Un archivo del proyecto quedó desactualizado frente al global.</td><td>Template duplicado</td><td>Borrar la copia; heredar del template.</td></tr>
+    <tr><td>El mismo error vuelve cada semana.</td><td>LOOP: aprender salteado</td><td>Escribir la lección (imperativo) antes de cerrar.</td></tr>
+    <tr><td>Se “terminó” una tarea que después falló en producción.</td><td>LOOP: verificar salteado</td><td>Correr las cuatro capas de verificación.</td></tr>
+    <tr><td>Muchos reintentos porque el agente arrancó a codificar sin entender.</td><td>LOOP: pensar salteado</td><td>Tres líneas de plan antes de actuar.</td></tr>
+    <tr><td>Hay lecciones escritas, pero los errores siguen.</td><td>LOOP: lección no se lee/aplica</td><td>Que el hook de inicio cargue las lecciones; revisar que sean accionables.</td></tr>
+    <tr><td>Dos agentes hicieron la misma parte y nadie la que faltaba.</td><td>GRAPH: sin coordinación</td><td>Nodos con roles claros y coordinador.</td></tr>
+    <tr><td>Se cortó la sesión y nadie sabe en qué paso quedó la tarea.</td><td>GRAPH: sin estado</td><td>Nodo actual, id, historial, situación.</td></tr>
+    <tr><td>Se armaron cinco agentes para una tarea simple; todo es lento.</td><td>GRAPH de más (error 3)</td><td>Un agente con varias skills.</td></tr>
+    <tr><td>El agente adivinó ante un pedido ambiguo y se equivocó.</td><td>GRAPH: faltó “escalar a la persona”</td><td>Preguntar y esperar.</td></tr>
+  </table>
+</section>
+
+<!-- ============ SIMULACRO ============ -->
+<section class="page">
+  <h2>9. Simulacro de examen</h2>
+  <p class="small">Tiempo sugerido: 45 minutos. Sin mirar la guía. Puntaje: A = 1 punto c/u (25), B = 1 punto c/u (10), C = 5 puntos c/u (25). Total 60.</p>
+
+  <h3>Parte A — Opción múltiple (elegí una)</h3>
+
+  <div class="q"><b>1.</b> ¿Qué es el harness de un agente?
+    <div class="opts">a) El modelo de lenguaje que razona.<br>b) Todo lo que rodea al modelo: herramientas, memoria, archivos, permisos y entorno.<br>c) El conjunto de tests del proyecto.<br>d) El flujo de trabajo entre varios agentes.</div></div>
+
+  <div class="q"><b>2.</b> ¿Qué pregunta responde la capa LOOP?
+    <div class="opts">a) ¿Qué hay disponible?<br>b) ¿Cómo fluye el trabajo?<br>c) ¿Cómo mejoramos?<br>d) ¿Dónde se ejecuta cada pieza?</div></div>
+
+  <div class="q"><b>3.</b> ¿Cuál es el orden correcto de la pila?
+    <div class="opts">a) LOOP → GRAPH → HARNESS<br>b) HARNESS → GRAPH → LOOP → (vuelve a) HARNESS<br>c) GRAPH → HARNESS → LOOP<br>d) Son tres sistemas paralelos, no hay orden.</div></div>
+
+  <div class="q"><b>4.</b> “Agregar un servidor de herramientas nuevo” se escribe en:
+    <div class="opts">a) La capa global<br>b) La carpeta del proyecto<br>c) La bitácora<br>d) El traspaso</div></div>
+
+  <div class="q"><b>5.</b> “Permitir reiniciar el contenedor de la base de datos de este producto” se escribe en:
+    <div class="opts">a) La capa global<br>b) Los permisos del proyecto<br>c) El template<br>d) Las preferencias</div></div>
+
+  <div class="q"><b>6.</b> ¿Quién ejecuta una tool?
+    <div class="opts">a) El modelo, directamente.<br>b) El harness, cuando el modelo la pide.<br>c) La persona usuaria.<br>d) El linter.</div></div>
+
+  <div class="q"><b>7.</b> Una API falla en silencio. ¿Cuál es la consecuencia más probable?
+    <div class="opts">a) El agente se detiene con un error claro.<br>b) El agente sigue con datos vacíos y produce una respuesta inventada.<br>c) No pasa nada, porque el agente reintenta.<br>d) Se bloquea el hook de inicio.</div></div>
+
+  <div class="q"><b>8.</b> “Próximo paso: correr la migración de la tabla de clientes.” ¿En qué archivo de memoria va?
+    <div class="opts">a) Identidad<br>b) Bitácora<br>c) Estado<br>d) Lecciones</div></div>
+
+  <div class="q"><b>9.</b> ¿Qué archivos de memoria “solo se agregan”?
+    <div class="opts">a) Identidad y estado<br>b) Bitácora y lecciones<br>c) Preferencias y estado<br>d) Todos</div></div>
+
+  <div class="q"><b>10.</b> ¿Cuál es el error más común con la memoria?
+    <div class="opts">a) Tener cinco archivos.<br>b) Escribir todo en la bitácora.<br>c) Reescribir el estado cada sesión.<br>d) Guardar las preferencias.</div></div>
+
+  <div class="q"><b>11.</b> “Publicar cambios” corresponde al nivel de permiso:
+    <div class="opts">a) Permitir<br>b) Preguntar<br>c) Prohibir<br>d) No requiere permiso</div></div>
+
+  <div class="q"><b>12.</b> ¿Por qué es un error dejar todo en “preguntar”?
+    <div class="opts">a) Porque el agente se vuelve más rápido.<br>b) Porque la persona termina aprobando sin leer.<br>c) Porque está prohibido por el template.<br>d) Porque rompe los hooks.</div></div>
+
+  <div class="q"><b>13.</b> El código está bien, pero en el servidor falla porque la versión del lenguaje es otra. ¿Qué dimensión faltó?
+    <div class="opts">a) Tools<br>b) Memoria<br>c) Runtime<br>d) Permisos</div></div>
+
+  <div class="q"><b>14.</b> Para un proyecto que ya existe y tiene cosas personalizadas, se usa:
+    <div class="opts">a) Crear (bootstrap)<br>b) Sincronizar (sync)<br>c) Copiar el template a mano<br>d) Borrar y crear de nuevo</div></div>
+
+  <div class="q"><b>15.</b> ¿Qué archivo es el que se edita para cambiar las reglas del agente?
+    <div class="opts">a) La copia generada en la raíz<br>b) El punto de entrada<br>c) El archivo de reglas dentro de la carpeta del agente<br>d) El traspaso</div></div>
+</section>
+
+<section class="page">
+  <div class="q"><b>16.</b> ¿Qué hook puede bloquear una acción según los permisos?
+    <div class="opts">a) Inicio de sesión<br>b) Antes de una acción<br>c) Después de una acción<br>d) Fin de sesión</div></div>
+
+  <div class="q"><b>17.</b> ¿Qué capa de verificación responde “¿está escrito como el resto del proyecto?”
+    <div class="opts">a) Tests<br>b) Linter<br>c) Auditoría del harness<br>d) Revisión del cambio</div></div>
+
+  <div class="q"><b>18.</b> ¿Cuál de estas es una lección bien escrita?
+    <div class="opts">a) “Ayer falló el login y se arregló.”<br>b) “Hubo problemas con las fechas.”<br>c) “Cuando guardes fechas, usá siempre UTC, para que no cambien según el servidor.”<br>d) “Revisar las fechas cuando haya tiempo.”</div></div>
+
+  <div class="q"><b>19.</b> El 9 % de las tareas necesita más de tres reintentos. ¿Qué indica?
+    <div class="opts">a) Es normal.<br>b) Falta contexto en las reglas.<br>c) La lección existe pero no se está aplicando.<br>d) El modelo es malo.</div></div>
+
+  <div class="q"><b>20.</b> Cada ciclo tarda varias horas. ¿Qué conviene hacer?
+    <div class="opts">a) Cambiar de modelo.<br>b) Partir la tarea: está mal recortada.<br>c) Sumar más agentes.<br>d) Saltear la verificación.</div></div>
+
+  <div class="q"><b>21.</b> ¿Cuál NO es una razón válida para sumar un segundo agente?
+    <div class="opts">a) Desborde de contexto<br>b) Revisión con ojos independientes<br>c) Trabajo realmente paralelo<br>d) Que se vea más profesional tener varios agentes</div></div>
+
+  <div class="q"><b>22.</b> El elemento del grafo que es “el punto donde varios caminos convergen” es:
+    <div class="opts">a) Rama<br>b) Sincronización<br>c) Paralelismo<br>d) Nodo</div></div>
+
+  <div class="q"><b>23.</b> ¿Qué patrón es obligatorio cuando se tocan pagos o datos sensibles?
+    <div class="opts">a) Lineal<br>b) Con reintento<br>c) Con revisión de seguridad<br>d) Ramas paralelas</div></div>
+
+  <div class="q"><b>24.</b> ¿Qué campo del estado permite ver cuántas veces una tarea volvió atrás?
+    <div class="opts">a) Nodo actual<br>b) Identificador<br>c) Historial<br>d) Situación</div></div>
+
+  <div class="q"><b>25.</b> En una sesión interactiva sin orquestador, los nodos se implementan como:
+    <div class="opts">a) Procesos separados por rol<br>b) Subagentes dentro de la misma sesión<br>c) Archivos en la bandeja de entrada<br>d) Hooks</div></div>
+
+  <h3>Parte B — Verdadero o falso (justificá los falsos)</h3>
+  <ol>
+    <li>Una skill es un programa que el agente ejecuta.</li>
+    <li>Las tres capas son tres sistemas independientes que pueden armarse en cualquier orden.</li>
+    <li>Crear (bootstrap) es la operación delicada porque puede pisar lo personalizado.</li>
+    <li>Un hook roto rompe solo la sesión en la que falló.</li>
+    <li>La lista de “prohibir” debe ser corta y absoluta.</li>
+    <li>Si los tests pasan, se puede saltear el linter.</li>
+    <li>La auditoría del harness encuentra bugs en el código.</li>
+    <li>El punto de entrada no debería tener contenido propio, solo referencias.</li>
+    <li>El modelo de orquestador externo y el de agente único son excluyentes.</li>
+    <li>Pensar puede saltearse en tareas que parecen rápidas.</li>
+  </ol>
+
+  <h3>Parte C — Desarrollo</h3>
+  <ol>
+    <li><b>Analogía.</b> Explicá con la analogía del taller las tres capas y qué se rompe cuando falta cada una.</li>
+    <li><b>Diagnóstico.</b> Un equipo reporta: (a) el agente pide confirmación para leer archivos; (b) cada lunes repite el mismo error con las fechas; (c) el hook de inicio funciona en Linux y no en Windows; (d) después de sincronizar, perdieron un cambio en las reglas. Para cada síntoma decí qué capa/dimensión falla y cómo se arregla.</li>
+    <li><b>Lecciones.</b> Reescribí como lección útil: “La subida de archivos falló porque eran muy pesados.” Explicá qué partes tiene una buena lección.</li>
+    <li><b>Flujo.</b> Te piden “agregar inicio de sesión con una cuenta externa” en una app. Diseñá el flujo: qué roles intervienen, dónde hay una rama, qué patrón(es) usarías y si realmente necesitás más de un agente. Justificá.</li>
+    <li><b>Global o proyecto.</b> Clasificá y justificá: (a) cada cuánto corre la auditoría semanal; (b) el rol del agente en el producto de facturación; (c) una lección sobre cómo nombrar endpoints en este proyecto; (d) un servidor de mensajería disponible para todos; (e) la revisión de seguridad de diciembre.</li>
+  </ol>
+</section>
+
+<!-- ============ RESPUESTAS ============ -->
+<section class="page ans">
+  <h2>10. Respuestas del simulacro, explicadas</h2>
+  <h3>Parte A</h3>
+  <table>
+    <tr><th>#</th><th>Resp.</th><th>Por qué</th></tr>
+    <tr><td>1</td><td>b</td><td>El harness es todo lo que rodea al modelo; el modelo (a) es lo que razona.</td></tr>
+    <tr><td>2</td><td>c</td><td>a = HARNESS, b = GRAPH, d = runtime (una dimensión).</td></tr>
+    <tr><td>3</td><td>b</td><td>Es una pila; el LOOP escribe lo aprendido y el harness queda mejor.</td></tr>
+    <tr><td>4</td><td>a</td><td>Aplica a todos los proyectos.</td></tr>
+    <tr><td>5</td><td>b</td><td>Es un permiso de ese proyecto.</td></tr>
+    <tr><td>6</td><td>b</td><td>El modelo la pide; el harness la ejecuta y devuelve el resultado.</td></tr>
+    <tr><td>7</td><td>b</td><td>Regla 3 de las APIs: errores visibles.</td></tr>
+    <tr><td>8</td><td>c</td><td>Estado = en qué se trabaja y el próximo paso.</td></tr>
+    <tr><td>9</td><td>b</td><td>Identidad casi nunca cambia, estado se reescribe, preferencias rara vez.</td></tr>
+    <tr><td>10</td><td>b</td><td>La bitácora crece y entierra lo importante.</td></tr>
+    <tr><td>11</td><td>b</td><td>Sale de la máquina: cauto.</td></tr>
+    <tr><td>12</td><td>b</td><td>Demasiada confirmación termina en aprobar sin leer.</td></tr>
+    <tr><td>13</td><td>c</td><td>Runtime: el entorno no era el que el agente creía.</td></tr>
+    <tr><td>14</td><td>b</td><td>Sync preserva lo personalizado. Copiar a mano es el error 1.</td></tr>
+    <tr><td>15</td><td>c</td><td>La copia generada se pisa; el punto de entrada solo referencia.</td></tr>
+    <tr><td>16</td><td>b</td><td>Registra el intento y puede bloquearlo según los permisos.</td></tr>
+    <tr><td>17</td><td>b</td><td>El linter mira estilo/consistencia, no lógica.</td></tr>
+    <tr><td>18</td><td>c</td><td>Tiene situación, qué hacer y por qué, en imperativo. a y b son bitácora; d es vaga.</td></tr>
+    <tr><td>19</td><td>c</td><td>Supera el objetivo de menos del 5 %.</td></tr>
+    <tr><td>20</td><td>b</td><td>Objetivo: minutos, no horas.</td></tr>
+    <tr><td>21</td><td>d</td><td>Solo vale si podés nombrar el problema que arregla.</td></tr>
+    <tr><td>22</td><td>b</td><td>Sincronización = espera.</td></tr>
+    <tr><td>23</td><td>c</td><td>Accesos, pagos o datos sensibles.</td></tr>
+    <tr><td>24</td><td>c</td><td>El historial muestra por dónde pasó y cuántas veces volvió.</td></tr>
+    <tr><td>25</td><td>b</td><td>Sin orquestador, no se simulan procesos: se usan subagentes.</td></tr>
+  </table>
+
+  <h3>Parte B</h3>
+  <ol>
+    <li><b>F</b> — Una skill no es código: es conocimiento escrito que el agente carga cuando hace falta.</li>
+    <li><b>F</b> — Son una pila: el flujo no puede usar herramientas no declaradas; el ciclo no corrige lo no registrado.</li>
+    <li><b>F</b> — Crear es la segura (no hay nada que preservar). La delicada es <b>sincronizar</b>.</li>
+    <li><b>F</b> — Rompe <b>todas</b> las sesiones. Por eso se testean.</li>
+    <li><b>V</b> — Tres o cuatro reglas claras valen más que una política larga.</li>
+    <li><b>F</b> — Las cuatro capas miran lugares distintos; los tests no encuentran problemas de estilo.</li>
+    <li><b>F</b> — La auditoría revisa que la estructura sea coherente; no encuentra bugs en el código.</li>
+    <li><b>V</b> — Solo importa las reglas y el traspaso.</li>
+    <li><b>F</b> — Pueden coexistir.</li>
+    <li><b>F</b> — Pensar no es opcional: tres líneas de plan ahorran la mayoría de los reintentos.</li>
+  </ol>
+</section>
+
+<section class="page ans">
+  <h3>Parte C — Qué debe tener una buena respuesta</h3>
+  <p><b>1. Analogía.</b> HARNESS = el taller y sus herramientas (máquinas, materiales, llaves, mesas): sin él nadie puede hacer nada → el agente no tiene manos. LOOP = el control de calidad (medir, corregir, anotar lo aprendido): sin él el taller empeora → los mismos errores vuelven cada semana. GRAPH = el orden de trabajo (quién hace qué, en qué orden, quién espera a quién): sin él dos hacen la misma pieza y nadie la que falta → agentes aislados que se pisan. Puntos extra: mencionar que son una pila y la flecha LOOP → HARNESS.</p>
+  <p><b>2. Diagnóstico.</b></p>
+  <ul>
+    <li>(a) <b>Permisos</b>: lecturas en “preguntar”. Pasarlas a “permitir” (generoso en lo que solo lee).</li>
+    <li>(b) <b>LOOP, fase aprender</b> (o la lección no se carga): escribir la lección en imperativo y asegurarse de que el hook de inicio la cargue.</li>
+    <li>(c) <b>Runtime / hooks</b>: falta la implementación para Windows; doble implementación y tests de hooks.</li>
+    <li>(d) <b>Template</b>: editaron la copia generada (o duplicaron un archivo del template). Editar la fuente; revisar el resultado de sync antes de guardar.</li>
+  </ul>
+  <p><b>3. Lección.</b> Ejemplo: “<b>Cuando</b> implementes una subida de archivos, <b>validá el tamaño máximo antes de enviarlo y mostrá un error claro</b>, <b>porque</b> los archivos pesados hacen fallar la subida sin aviso.” Partes: situación, qué hacer, por qué; en imperativo; guardada en las lecciones del proyecto antes de cerrar la sesión. La frase original es bitácora: cuenta lo que pasó pero no cambia lo que hará la próxima sesión.</p>
+  <p><b>4. Flujo.</b> Roles: análisis (criterios de aceptación), implementación (código + tests), revisión (ojos independientes), pruebas (de punta a punta), operaciones (publicar y vuelta atrás) y <b>seguridad</b>, obligatoria porque toca accesos. Coordinación siempre. Rama: “¿pasó los tests? sí → revisión / no → implementación con el error”. Patrones: <b>con reintento</b> + <b>con revisión de seguridad</b>; <b>escalar a la persona</b> si hay ambigüedad (por ejemplo, qué proveedor usar). Sobre la cantidad de agentes: el criterio del curso es empezar con uno solo; se justifica un segundo para una <b>revisión de seguridad independiente</b> (problema nombrable). Si no hay orquestador, implementarlo con subagentes. Cerrar con una lección.</p>
+  <p><b>5. Global o proyecto.</b> (a) <b>Global</b>: define el ciclo de trabajo. (b) <b>Proyecto</b>: identidad. (c) <b>Proyecto</b>: lección aprendida de este proyecto. (d) <b>Global</b>: aplica a todos. (e) <b>Proyecto</b>: auditoría puntual.</p>
+  <div class="box tip"><b class="t">Cómo sumar puntos en el desarrollo</b> Usá el vocabulario del curso (harness, pila, fuente vs. copia generada, imperativo, nombrar el problema), justificá cada decisión con la regla que la respalda y, cuando puedas, conectá capas (por ejemplo: “el hook de inicio carga la lección, así el LOOP mejora el HARNESS”).</div>
+</section>
+
+<!-- ============ HOJA FINAL ============ -->
+<section class="page">
+  <h2>11. Hoja de repaso final (leé solo esto antes de entrar)</h2>
+  <div class="two">
+    <div>
+      <table>
+        <tr><th colspan="2">Los números del curso</th></tr>
+        <tr><td>3</td><td>capas: HARNESS (qué hay) · LOOP (cómo mejoramos) · GRAPH (cómo fluye)</td></tr>
+        <tr><td>4</td><td>cosas que vuelven agente a un modelo: herramientas, información, reglas, entorno</td></tr>
+        <tr><td>3</td><td>sentidos de “harness”: testing, CI, agentes</td></tr>
+        <tr><td>4</td><td>errores: duplicar template, editar generados, flujo para todo, saltear aprendizaje</td></tr>
+        <tr><td>6</td><td>dimensiones: tools, APIs, memoria, archivos, permisos, runtime</td></tr>
+        <tr><td>4</td><td>reglas de APIs: una puerta, credenciales fuera, errores visibles, límites declarados</td></tr>
+        <tr><td>5</td><td>archivos de memoria: identidad, estado, bitácora, preferencias, lecciones</td></tr>
+        <tr><td>3</td><td>niveles de permiso: permitir, preguntar, prohibir</td></tr>
+        <tr><td>6</td><td>cosas de runtime: agente, servidores de tools, hooks, servidores remotos, BD, tests</td></tr>
+        <tr><td>7</td><td>partes del template: reglas, memoria vacía, permisos, hooks, plantillas de tareas, tests, archivos raíz</td></tr>
+        <tr><td>3</td><td>operaciones: crear, sincronizar, auditar</td></tr>
+        <tr><td>5</td><td>pasos del alta: correr, llenar, skills, hooks, tools</td></tr>
+        <tr><td>3+1</td><td>archivos: fuente (se edita), copia generada (no), punto de entrada (solo referencias) + traspaso</td></tr>
+        <tr><td>4</td><td>hooks: inicio, antes, después, fin</td></tr>
+      </table>
+    </div>
+    <div>
+      <table>
+        <tr><th colspan="2">…y la segunda mitad</th></tr>
+        <tr><td>5</td><td>fases: pensar, actuar, verificar, repetir, aprender</td></tr>
+        <tr><td>4</td><td>capas de verificación: tests, linter, auditoría, revisión del cambio</td></tr>
+        <tr><td>3</td><td>partes de una lección: situación, qué hacer, por qué (imperativo)</td></tr>
+        <tr><td>5</td><td>disparadores: fin de tarea, guardar cambio, inicio, semanal, mensual</td></tr>
+        <tr><td>4</td><td>herramientas de mejora: auditor, optimizador, aprendizaje continuo, orquestador</td></tr>
+        <tr><td>70/25/5</td><td>% sin reintento (&gt;) / uno (&lt;) / más de tres (&lt;)</td></tr>
+        <tr><td>3–5</td><td>lecciones nuevas por semana; ciclos de minutos</td></tr>
+        <tr><td>3</td><td>razones para un 2.º agente: contexto, revisión independiente, paralelo real</td></tr>
+        <tr><td>5</td><td>elementos: nodos (quién), ramas (decisión), sincronización (espera), paralelismo (a la vez), estado (dónde va)</td></tr>
+        <tr><td>7</td><td>roles: análisis, implementación, revisión, pruebas, operaciones, seguridad, coordinación</td></tr>
+        <tr><td>4</td><td>campos del estado: nodo actual, id, historial, situación</td></tr>
+        <tr><td>4</td><td>situaciones: pendiente, en curso, terminada, fallida</td></tr>
+        <tr><td>5</td><td>patrones: lineal, con reintento (el más común), paralelas, escalar a la persona, con seguridad</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="box key">
+    <b class="t">Frases para usar en el examen</b>
+    <ul>
+      <li>“El modelo razona; el harness le da manos, memoria y límites.”</li>
+      <li>“¿Vale para todos los proyectos o solo para este?”</li>
+      <li>“Generoso en lectura, cauto en lo que sale de la máquina, cortísimo en lo prohibido.”</li>
+      <li>“Si mañana no sabrías por dónde seguir, el traspaso está incompleto.”</li>
+      <li>“Una lección sirve si la próxima sesión actúa distinto al leerla.”</li>
+      <li>“Empezá con un solo agente; sumá otro solo si podés nombrar el problema que arregla.”</li>
+      <li>“El harness da capacidad, el ciclo evita la degradación, el flujo ordena el trabajo.”</li>
+    </ul>
+  </div>
+  <p style="text-align:center; margin-top:14px"><b>¡Éxitos mañana!</b></p>
+</section>
+
+</body>
+</html>

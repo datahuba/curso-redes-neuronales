@@ -29,7 +29,12 @@ button.pri,.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
 button:disabled{opacity:.5;cursor:not-allowed}
 input[type=text],input[type=password]{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:12px;min-width:240px}
 .nombres{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
-.opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.ops{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.ops label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+.ops label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.ops input{margin-top:5px}
+.ok{color:#047857;font-weight:600}
 .opcion{border:1px solid var(--line);border-radius:var(--r);padding:22px;background:var(--card);display:flex;flex-direction:column;gap:10px}
 .opcion .tag{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .opcion.hecha{opacity:.45;filter:grayscale(1);pointer-events:none;user-select:none}
@@ -93,12 +98,18 @@ body.fase-A #ex-cuerpo textarea{-webkit-user-select:text;user-select:text}
         <p>De la primera neurona a la primera red, de solo a grupos de 4.</p>
         <span class="sello">Realizada el 26 de noviembre</span>
       </div>
-      <div class="opcion activa">
+      <div class="opcion hecha" aria-disabled="true">
         <span class="tag">Examen</span>
         <h2>Prueba de selección · perfil Noxis</h2>
-        <p>Jueves 3 de diciembre · 9:00 a 13:00 · individual.<br>A · Teoría y cálculo (40) · B · Construir (45) · C · Defensa oral (15).</p>
+        <p>Jueves 3 de diciembre · individual.<br>A · Teoría y cálculo (40) · B · Construir (45) · C · Defensa oral (15).</p>
+        <span class="sello">Realizado el 3 de diciembre</span>
+      </div>
+      <div class="opcion activa">
+        <span class="tag">Examen</span>
+        <h2>Observatorio · Arquitectura de Agentes</h2>
+        <p>Martes 8 de diciembre · individual · 60 min.<br>HARNESS, LOOP y GRAPH: las clases 1 a 5. Opción múltiple, verdadero o falso y desarrollo (100).</p>
         <span class="sello si">Habilitado</span>
-        <button class="pri" id="b-examen">Entrar al examen</button>
+        <button class="pri" id="b-obs">Entrar al examen</button>
       </div>
     </div>
     <p style="margin-top:18px"><button id="b-salir">No soy yo</button></p>
@@ -113,14 +124,15 @@ body.fase-A #ex-cuerpo textarea{-webkit-user-select:text;user-select:text}
   <!-- panel docente (?docente) -->
   <section id="v-docente" hidden>
     <div class="card">
-      <h1>Panel del examen</h1>
+      <h1>Panel del examen · <span id="doc-ex"></span></h1>
+      <p class="fila"><a class="btn" href="?docente&amp;ex=obs">Observatorio</a><a class="btn" href="?docente">Noxis</a></p>
       <div class="fila" id="doc-clave"><input id="clave" type="password" placeholder="Clave del docente"><button class="pri" id="b-clave">Abrir</button></div>
       <div id="doc" hidden>
         <p id="doc-fase"></p>
         <div class="fila">
-          <button class="pri" data-acc="empezar">Empezar Parte A ahora</button>
+          <button class="pri" data-acc="empezar" id="b-empezar">Empezar Parte A ahora</button>
           <button data-acc="mas5">+5 min</button><button data-acc="menos5">−5 min</button>
-          <button data-acc="abrir_b">Abrir Parte B ahora</button><button data-acc="terminar">Terminar</button>
+          <button data-acc="abrir_b" id="b-abrirb">Abrir Parte B ahora</button><button data-acc="terminar">Terminar</button>
           <button id="b-txt">Descargar respuestas (.txt)</button>
         </div>
       </div>
@@ -137,13 +149,15 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 const P = new URLSearchParams(location.search);
 const SALA = (P.get("sala") || "general").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 30) || "general";
 const KEY = "examen_noxis_v1";
-let YO = null, OFF = 0, EX = null, timer = null;
+let YO = null, OFF = 0, EX = null, timer = null, poll = null;
+// qué examen: el del Observatorio (#observatorio, o ?ex=obs en el panel) o el de Noxis (#examen)
+let EXID = P.get("ex") === "obs" || location.hash === "#observatorio" ? "obs" : "noxis";
 const integ = { salidas: 0, fuera: 0, pegados: 0, copias: 0 };
 let fueraDesde = 0;
 
 async function api(ruta, cuerpo) {
   const r = await fetch("api/" + ruta, cuerpo ? { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(Object.assign({ sala: SALA }, cuerpo)) } : { cache: "no-store" });
+    body: JSON.stringify(Object.assign({ sala: SALA, ex: EXID }, cuerpo)) } : { cache: "no-store" });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || "Error del servidor (" + r.status + ")");
   return j;
@@ -187,23 +201,24 @@ function mostrarOpciones() {
   ver("opciones"); $("#quien").textContent = YO.nombre; $("#hola").textContent = "Hola, " + YO.nombre.split(" ")[0];
 }
 $("#b-salir").onclick = () => { try { localStorage.removeItem(KEY); } catch (e) { } YO = null; mostrarIngreso(); };
-$("#b-examen").onclick = () => { location.hash = "examen"; abrirExamen(); };
+$("#b-obs").onclick = () => { location.hash = "observatorio"; EXID = "obs"; abrirExamen(); };
 
 /* ---------- examen ---------- */
 const TXT_FASE = { espera: "Esperando inicio", A: "Parte A · Teoría y cálculo", descanso: "Descanso", B: "Parte B · Construir", fin: "Tiempo terminado" };
+const txtFase = f => EXID === "obs" && f === "A" ? "Examen" : TXT_FASE[f];
 async function abrirExamen() {
   ver("examen"); $("#quien").textContent = YO.nombre;
   await refrescar();
   clearInterval(timer); timer = setInterval(tic, 1000);
-  setInterval(refrescar, 10000);
+  clearInterval(poll); poll = setInterval(refrescar, 10000);
 }
 async function refrescar() {
   try {
-    const d = await api("examen?sala=" + encodeURIComponent(SALA) + "&id=" + encodeURIComponent(YO.id));
+    const d = await api("examen?sala=" + encodeURIComponent(SALA) + "&ex=" + EXID + "&id=" + encodeURIComponent(YO.id));
     OFF = d.ahora - Date.now() / 1000;
     const cambio = !EX || EX.fase !== d.fase;
     if (cambio && EX && EX.fase === "A")      // lo último que se escribió entra dentro del margen del servidor
-      await Promise.all([...document.querySelectorAll("#ex-cuerpo textarea[data-sucio]")].map(t => guardarResp(t)));
+      await Promise.all([...document.querySelectorAll("#ex-cuerpo [data-sucio]")].map(t => guardarResp(t)));
     EX = d;
     if (cambio) pintarFase(); else if (d.fase === "A") rellenar(false);
   } catch (e) { $("#ex-cab").innerHTML = '<div class="aviso mal">Sin conexión con el servidor (' + esc(e.message) + "). Tus respuestas siguen en la página; se guardan al volver.</div>"; }
@@ -215,7 +230,7 @@ function hasta() {
 function tic() {
   const r = $("#reloj"), t = hasta();
   if (!EX || !t) { r.hidden = true; return; }
-  const s = t - ahora(); r.hidden = false; r.textContent = TXT_FASE[EX.fase] + " · " + mmss(s);
+  const s = t - ahora(); r.hidden = false; r.textContent = txtFase(EX.fase) + " · " + mmss(s);
   r.classList.toggle("poco", s < 300);
   if (s <= 0) refrescar();
 }
@@ -223,6 +238,7 @@ function pintarFase() {
   const f = EX.fase, cab = $("#ex-cab"), c = $("#ex-cuerpo"), h = EX.horario;
   document.body.className = "fase-" + f;
   tic();
+  if (EXID === "obs" && f !== "A") return pintarObsFuera(f);
   if (f === "espera") {
     cab.innerHTML = '<div class="aviso">La Parte A empieza cuando el docente lo indique. Esta página se actualiza sola: no hace falta recargar.</div>';
     c.innerHTML = '<div class="card"><h2>Cómo es el examen</h2><table><tr><th>Parte</th><th>Duración</th><th>Reglas</th><th>Puntos</th></tr>'
@@ -232,6 +248,8 @@ function pintarFase() {
       + "<tr><td>C · Defensa oral</td><td>5 min por persona</td><td></td><td>15</td></tr></table>"
       + "<p><b>Apto:</b> 70 puntos o más, y 9/15 o más en la defensa oral, y 16/26 o más en el corrector automático de B2.</p>"
       + '<p class="muted">Durante la Parte A no se puede copiar ni pegar, y la página registra <b>cada vez que sales de la ventana</b> y cuánto tiempo (otra pestaña, otro programa, el celular a la vista…). El docente lo ve en vivo. Cierra todo lo demás antes de empezar.</p></div>';
+  } else if (f === "A" && EXID === "obs") {
+    pintarObsA();
   } else if (f === "A") {
     cab.innerHTML = '<div class="aviso">Parte A abierta hasta las <b>' + hora(h.a_fin) + "</b>. Cada respuesta se guarda sola mientras escribes. <b>Sin IA, sin internet, sin apuntes.</b> Salir de esta ventana queda registrado.</div>"
       + '<div class="card calc"><label for="calc">Calculadora</label><input id="calc" type="text" autocomplete="off" spellcheck="false" placeholder="ej. 1/(1+exp(-0.5))  ·  ln(0.665)  ·  2^3"><b id="calc-r"></b></div>';
@@ -242,12 +260,7 @@ function pintarFase() {
       html += '<div class="preg">' + p.html + '<textarea data-q="' + p.n + '" spellcheck="false" placeholder="Tu desarrollo y tu respuesta"></textarea><div class="estado" id="e-' + p.n + '"></div></div>';
     }
     c.innerHTML = html + "</div>";
-    c.querySelectorAll("textarea").forEach(t => {
-      t.addEventListener("input", () => { t.dataset.sucio = "1"; $("#e-" + t.dataset.q).textContent = "Escribiendo…"; clearTimeout(t._g); t._g = setTimeout(() => guardarResp(t), 1200); });
-      t.addEventListener("blur", () => { if (t.dataset.sucio) guardarResp(t); });
-      t.addEventListener("paste", e => { e.preventDefault(); integ.pegados++; $("#e-" + t.dataset.q).textContent = "En la Parte A no se puede pegar."; });
-      t.addEventListener("drop", e => e.preventDefault());
-    });
+    conectarA(c);
     rellenar(true);
   } else {
     // A cerrada: lo que quede sin guardar ya no entra
@@ -265,6 +278,56 @@ function pintarFase() {
         + '<div class="card">' + (EX.parte_b || "") + "</div>";
       $("#b-subir").onclick = subir; pintarEntrega(EX.entrega);
     }
+  }
+}
+function conectarA(c) {
+  c.querySelectorAll("textarea").forEach(t => {
+    t.addEventListener("input", () => { t.dataset.sucio = "1"; $("#e-" + t.dataset.q).textContent = "Escribiendo…"; clearTimeout(t._g); t._g = setTimeout(() => guardarResp(t), 1200); });
+    t.addEventListener("blur", () => { if (t.dataset.sucio) guardarResp(t); });
+    t.addEventListener("paste", e => { e.preventDefault(); integ.pegados++; $("#e-" + t.dataset.q).textContent = "Durante el examen no se puede pegar."; });
+    t.addEventListener("drop", e => e.preventDefault());
+  });
+  c.querySelectorAll("input[type=radio]").forEach(r => r.addEventListener("change", () => { r.dataset.sucio = "1"; guardarResp(r); }));
+}
+/* ---------- examen del Observatorio: una sola parte ---------- */
+function barajar(xs, semilla) {     // mismo orden siempre para la misma persona y pregunta
+  let h = 2166136261; for (const ch of semilla) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const a = xs.slice();
+  for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function pintarObsA() {
+  const c = $("#ex-cuerpo");
+  $("#ex-cab").innerHTML = '<div class="aviso">Examen abierto hasta las <b>' + hora(EX.horario.a_fin) + "</b>. Cada respuesta se guarda sola. <b>Sin IA, sin internet, sin apuntes.</b> Salir de esta ventana queda registrado.</div>";
+  let html = '<div class="card">' + EX.intro_a, sec = "";
+  for (const p of EX.preguntas) {
+    if (p.seccion !== sec) { sec = p.seccion; html += '<h2 class="seccion">' + esc(sec) + "</h2>"; }
+    html += '<div class="preg">' + p.html;
+    if (p.opciones) {
+      const ops = p.tipo === "mc" ? barajar(p.opciones, YO.id + ":" + p.n) : p.opciones;
+      html += '<div class="ops">' + ops.map(o => '<label><input type="radio" name="q' + p.n + '" data-q="' + p.n + '" value="' + esc(o[0]) + '"><span>' + o[1] + "</span></label>").join("") + "</div>";
+    } else html += '<textarea data-q="' + p.n + '" spellcheck="false" placeholder="Tu respuesta"></textarea>';
+    html += '<div class="estado" id="e-' + p.n + '"></div></div>';
+  }
+  c.innerHTML = html + "</div>";
+  conectarA(c); rellenar(true);
+}
+function pintarObsFuera(f) {
+  const cab = $("#ex-cab"), c = $("#ex-cuerpo");
+  if (f === "espera") {
+    cab.innerHTML = '<div class="aviso">El examen empieza cuando el docente lo indique. Esta página se actualiza sola: no hace falta recargar.</div>';
+    c.innerHTML = '<div class="card"><h2>Cómo es el examen</h2><table><tr><th>Parte</th><th>Qué es</th><th>Puntos</th></tr>'
+      + "<tr><td>1 · Opción múltiple</td><td>25 preguntas, una respuesta correcta</td><td>50</td></tr>"
+      + "<tr><td>2 · Verdadero o falso</td><td>10 afirmaciones</td><td>20</td></tr>"
+      + "<tr><td>3 · Desarrollo</td><td>3 preguntas: diagnóstico, lecciones y flujo de trabajo</td><td>30</td></tr></table>"
+      + "<p><b>60 minutos, individual. Sin IA, sin internet, sin apuntes.</b> Entran las clases 1 a 5: las tres capas, las seis dimensiones, el template y la carpeta del agente, el ciclo de mejora y el flujo de trabajo.</p>"
+      + '<p class="muted">Durante el examen no se puede copiar ni pegar, y la página registra <b>cada vez que sales de la ventana</b> y cuánto tiempo. El docente lo ve en vivo. Cierra todo lo demás antes de empezar.</p></div>';
+  } else {
+    const n = EX.nota;
+    cab.innerHTML = '<div class="aviso ok">Terminó el examen y tus respuestas quedaron guardadas.</div>';
+    c.innerHTML = '<div class="card"><h2>Tu resultado</h2>' + (n
+      ? "<p>Partes 1 y 2 (corrección automática): <b>" + n[0] + " / " + n[1] + "</b>.</p><p>La parte 3 (desarrollo, 30 puntos) la corrige el docente.</p>"
+      : '<p class="muted">No hay respuestas guardadas a tu nombre.</p>') + "</div>";
   }
 }
 function pintarEntrega(e) {
@@ -311,12 +374,17 @@ function rellenar(todo) {
     const v = EX.resp[t.dataset.q];
     if (v != null && (todo || (!t.dataset.sucio && document.activeElement !== t))) t.value = v;
   });
+  document.querySelectorAll("#ex-cuerpo input[type=radio]").forEach(r => {
+    const v = EX.resp[r.dataset.q];
+    if (v != null && (todo || !document.querySelector('#ex-cuerpo [name="' + r.name + '"][data-sucio]'))) r.checked = r.value === v;
+  });
 }
 async function guardarResp(t) {
   const e = $("#e-" + t.dataset.q);
   try {
     await api("examen/guardar", { id: YO.id, q: t.dataset.q, texto: t.value, integ: integ });
     delete t.dataset.sucio; if (EX && EX.resp) EX.resp[t.dataset.q] = t.value;
+    if (t.type === "radio") document.querySelectorAll('#ex-cuerpo [name="' + t.name + '"]').forEach(x => delete x.dataset.sucio);
     e.textContent = "Guardado · " + new Date().toLocaleTimeString("es-BO", { hourCycle: "h23" });
   } catch (err) {
     e.textContent = err.message;
@@ -328,7 +396,7 @@ window.addEventListener("blur", () => { if (EX && EX.fase === "A" && !fueraDesde
 window.addEventListener("focus", () => {
   if (!fueraDesde) return;
   integ.fuera += Math.round((Date.now() - fueraDesde) / 1000); fueraDesde = 0;
-  const t = document.querySelector("#ex-cuerpo textarea"); if (t && EX && EX.fase === "A") guardarResp(t);   // avisa la salida al panel
+  const t = document.querySelector("#ex-cuerpo textarea, #ex-cuerpo input:checked"); if (t && EX && EX.fase === "A") guardarResp(t);   // avisa la salida al panel
 });
 for (const ev of ["copy", "cut", "contextmenu", "dragstart"])
   document.addEventListener(ev, e => { if (EX && EX.fase === "A") { e.preventDefault(); if (ev !== "contextmenu") integ.copias++; } });
@@ -339,7 +407,7 @@ async function panel(accion) {
   const fb = $("#doc-fb");
   try {
     if (accion) {
-      if (accion === "empezar" && PANEL && PANEL.horario && !confirm("El examen ya empezó. ¿Reiniciar el reloj de la Parte A desde ahora?")) return;
+      if (accion === "empezar" && PANEL && PANEL.horario && !confirm("El examen ya empezó. ¿Reiniciar el reloj desde ahora?")) return;
       if (accion === "terminar" && !confirm("¿Terminar el examen ahora para todos?")) return;
       await api("examen/control", { clave: CLAVE, accion: accion });
     }
@@ -350,18 +418,23 @@ async function panel(accion) {
   } catch (e) { fb.textContent = e.message; }
 }
 function pintarPanel() {
-  const d = PANEL, h = d.horario;
-  $("#doc-fase").innerHTML = "<b>" + TXT_FASE[d.fase] + "</b>" + (h ? " · A: " + hora(h.a_inicio) + "–" + hora(h.a_fin) + " · B: " + hora(h.b_inicio) + "–" + hora(h.b_fin) : " · sin empezar");
-  let t = '<div class="card"><table><tr><th>Alumno</th><th>Respondidas</th><th>Salidas de la ventana</th><th>Pegar / copiar</th><th>Último guardado</th><th>Entrega B</th></tr>';
+  const d = PANEL, h = d.horario, obs = !d.b, K = d.clave || {};
+  $("#doc-ex").textContent = obs ? "Observatorio" : "Noxis";
+  $("#b-empezar").textContent = obs ? "Empezar el examen ahora (60 min)" : "Empezar Parte A ahora"; $("#b-abrirb").hidden = obs;
+  $("#doc-fase").innerHTML = "<b>" + txtFase(d.fase) + "</b>" + (h ? " · A: " + hora(h.a_inicio) + "–" + hora(h.a_fin) + (obs ? "" : " · B: " + hora(h.b_inicio) + "–" + hora(h.b_fin)) : " · sin empezar");
+  let t = '<div class="card"><table><tr><th>Alumno</th>' + (obs ? "<th>Nota automática</th>" : "") + "<th>Respondidas</th><th>Salidas de la ventana</th><th>Pegar / copiar</th><th>Último guardado</th>" + (obs ? "" : "<th>Entrega B</th>") + "</tr>";
+  const marca = (q, v) => !K[q] ? "" : v === K[q][0] ? ' <span class="ok">✓</span>' : ' <span class="alerta">✗ (' + esc(K[q][0]) + ")</span>";
   for (const a of d.alumnos) {
     const ex = a.examen || {}, r = ex.resp || {}, g = ex.integ || {};
+    if (obs && !a.examen) continue;          // en el Observatorio solo quien entró a responder
     const n = Object.values(r).filter(v => v.trim()).length;
     t += "<tr><td><details><summary>" + esc(a.nombre) + "</summary>"
-      + Object.keys(r).sort((x, y) => x - y).map(q => "<p><b>" + q + ".</b></p><pre>" + esc(r[q]) + "</pre>").join("") + "</details></td>"
-      + "<td>" + n + "/20</td><td" + (g.salidas ? ' class="alerta"' : "") + ">" + (g.salidas || 0) + (g.fuera ? " (" + mmss(g.fuera) + " fuera)" : "") + "</td>"
+      + Object.keys(r).sort((x, y) => x - y).map(q => K[q] ? "<p><b>" + q + ".</b> " + esc(r[q]) + marca(q, r[q]) + "</p>" : "<p><b>" + q + ".</b></p><pre>" + esc(r[q]) + "</pre>").join("") + "</details></td>"
+      + (obs ? "<td><b>" + (a.nota ? a.nota[0] + " / " + a.nota[1] : "—") + "</b></td>" : "")
+      + "<td>" + n + "/" + d.nq + "</td><td" + (g.salidas ? ' class="alerta"' : "") + ">" + (g.salidas || 0) + (g.fuera ? " (" + mmss(g.fuera) + " fuera)" : "") + "</td>"
       + "<td" + (g.pegados || g.copias ? ' class="alerta"' : "") + ">" + (g.pegados || 0) + " / " + (g.copias || 0) + "</td>"
-      + "<td>" + (ex.t ? hora(ex.t) : "—") + "</td><td>"
-      + (Object.keys(ex.entrega || {}).map(f => '<button data-bajar="' + esc(a.id) + '" data-archivo="' + esc(f) + '">' + esc(f) + "</button>").join(" ") || "—") + "</td></tr>";
+      + "<td>" + (ex.t ? hora(ex.t) : "—") + "</td>" + (obs ? "" : "<td>"
+      + (Object.keys(ex.entrega || {}).map(f => '<button data-bajar="' + esc(a.id) + '" data-archivo="' + esc(f) + '">' + esc(f) + "</button>").join(" ") || "—") + "</td>") + "</tr>";
   }
   $("#doc-tabla").innerHTML = t + "</table></div>";
   document.querySelectorAll("[data-bajar]").forEach(b => b.onclick = async () => {
@@ -379,20 +452,22 @@ $("#b-clave").onclick = () => { CLAVE = $("#clave").value; panel(); };
 $("#clave").addEventListener("keydown", e => { if (e.key === "Enter") $("#b-clave").click(); });
 document.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => panel(b.dataset.acc));
 $("#b-txt").onclick = () => {
-  let s = "Respuestas de la Parte A · sala " + SALA + " · " + new Date().toLocaleString("es-BO") + "\n";
+  const K = PANEL.clave || {};
+  let s = "Respuestas · examen " + EXID + " · sala " + SALA + " · " + new Date().toLocaleString("es-BO") + "\n";
   for (const a of PANEL.alumnos) {
+    if (EXID === "obs" && !a.examen) continue;
     const ex = a.examen || {}, r = ex.resp || {}, g = ex.integ || {};
-    s += "\n" + "=".repeat(60) + "\n" + a.nombre + " · salidas " + (g.salidas || 0) + " · pegados " + (g.pegados || 0) + "\n";
-    for (let q = 1; q <= 20; q++) s += "\n--- " + q + " ---\n" + (r[q] || "(sin respuesta)") + "\n";
+    s += "\n" + "=".repeat(60) + "\n" + a.nombre + (a.nota ? " · automática " + a.nota[0] + "/" + a.nota[1] : "") + " · salidas " + (g.salidas || 0) + " · pegados " + (g.pegados || 0) + "\n";
+    for (let q = 1; q <= PANEL.nq; q++) s += "\n--- " + q + (K[q] ? " (correcta: " + K[q][0] + ")" : "") + " ---\n" + (r[q] || "(sin respuesta)") + "\n";
   }
   const u = URL.createObjectURL(new Blob([s], { type: "text/plain;charset=utf-8" }));
-  const l = document.createElement("a"); l.href = u; l.download = "respuestas_parte_A_" + SALA + ".txt"; l.click(); URL.revokeObjectURL(u);
+  const l = document.createElement("a"); l.href = u; l.download = "respuestas_" + EXID + "_" + SALA + ".txt"; l.click(); URL.revokeObjectURL(u);
 };
 
 /* ---------- inicio ---------- */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => { });
 if (P.has("docente")) { ver("docente"); if (CLAVE) panel(); setInterval(() => { if (PANEL && !document.querySelector("#doc-tabla details[open]")) panel(); }, 10000); }
-else { YO = yoGuardado(); if (!YO) mostrarIngreso(); else if (location.hash === "#examen") abrirExamen(); else mostrarOpciones(); }
+else { YO = yoGuardado(); if (!YO) mostrarIngreso(); else if (location.hash === "#observatorio") abrirExamen(); else mostrarOpciones(); }
 </script>
 </body>
 </html>

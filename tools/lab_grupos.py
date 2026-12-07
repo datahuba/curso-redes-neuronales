@@ -32,6 +32,21 @@ ARCHIVOS_B = ("b1_red_xor.py", "b2_probar_mini_noxis.py")
 ENTREGA_EXT = (".zip", ".py", ".sql", ".md", ".txt")
 ENTREGA_MAX, ENTREGA_ARCHIVOS = 15 * 1024 * 1024, 15     # por archivo y por alumno
 DUR_A, DESCANSO, DUR_B, GRACIA = 75 * 60, 10 * 60, 100 * 60, 20   # gracia: lo que estaba en camino al cerrar la A
+# Cada examen guarda su horario en sala[k] y las respuestas de cada alumno en alumno[k].
+# «obs» (Observatorio · HARNESS, LOOP y GRAPH): una sola parte, autocorregida salvo el desarrollo (clave.json).
+EXAMENES = {
+    "noxis": {"k": "examen", "dir": EXAMEN_DIR, "dur": (DUR_A, DESCANSO, DUR_B), "nq": 20, "b": True},
+    "obs": {"k": "examen_obs", "dir": os.path.join(EXAMEN_DIR, "observatorio"), "dur": (60 * 60, 0, 0), "nq": 38, "b": False},
+}
+
+
+def cfg_examen(ex):
+    return EXAMENES.get(str(ex or "noxis"), EXAMENES["noxis"])
+
+
+def nota_auto(resp, clave):
+    """Puntaje de las preguntas autocorregibles: (obtenido, máximo)."""
+    return sum(p for q, (r, p) in clave.items() if (resp or {}).get(q) == r), sum(p for r, p in clave.values())
 
 
 # ---------------------------------------------------------------- reparto
@@ -165,10 +180,11 @@ def fase_examen(h, ahora):
     return "fin"
 
 
-def control_examen(h, accion, ahora):
-    if accion == "empezar":                          # abre la Parte A ahora: 75 min + 10 de descanso + 100 de B
-        a_fin = ahora + DUR_A
-        return {"a_inicio": ahora, "a_fin": a_fin, "b_inicio": a_fin + DESCANSO, "b_fin": a_fin + DESCANSO + DUR_B}
+def control_examen(h, accion, ahora, dur=(DUR_A, DESCANSO, DUR_B)):
+    if accion == "empezar":                          # abre la Parte A ahora (Noxis: 75 min + 10 de descanso + 100 de B)
+        da, dd, db = dur
+        a_fin = ahora + da
+        return {"a_inicio": ahora, "a_fin": a_fin, "b_inicio": a_fin + dd, "b_fin": a_fin + dd + db}
     if not h:
         raise ValueError("Primero empieza la Parte A.")
     h = dict(h)
@@ -188,8 +204,8 @@ def control_examen(h, accion, ahora):
     return h
 
 
-def leer_examen():
-    with open(os.path.join(EXAMEN_DIR, "examen.json"), encoding="utf-8") as f:
+def leer_examen(c=None, nombre="examen.json"):
+    with open(os.path.join((c or EXAMENES["noxis"])["dir"], nombre), encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -204,9 +220,9 @@ def nombre_archivo(n):
     return n if n.lower().endswith(ENTREGA_EXT) else None
 
 
-def limpiar_respuesta(b):
+def limpiar_respuesta(b, nq=20):
     q = int(b.get("q"))
-    if not 1 <= q <= 20:
+    if not 1 <= q <= nq:
         raise ValueError
     return str(q), str(b.get("texto") or "")[:2500]
 
@@ -246,11 +262,12 @@ class H(BaseHTTPRequestHandler):
         ruta, _, qs = self.path.partition("?")
         q = {k: v[0] for k, v in parse_qs(qs).items()}
         ahora = time.time()
+        c = cfg_examen(q.get("ex"))
         with LOCK:
             sala = cargar().get(self.sala_id(q.get("sala"))) or sala_nueva()
-        h = sala.get("examen")
+        h = sala.get(c["k"])
         f = fase_examen(h, ahora)
-        if ruta == "/api/examen/archivo":
+        if ruta == "/api/examen/archivo" and c["b"]:
             nombre = q.get("n", "")
             if nombre not in ARCHIVOS_B:
                 return self.responder(404, {"error": "no existe"})
@@ -266,13 +283,15 @@ class H(BaseHTTPRequestHandler):
             self.end_headers()
             return self.wfile.write(b)
         yo = next((a for a in sala["alumnos"] if a["id"] == q.get("id")), None)
-        mio = (yo or {}).get("examen") or {}
+        mio = (yo or {}).get(c["k"]) or {}
         out = {"fase": f, "horario": h, "ahora": ahora, "resp": mio.get("resp", {}), "entrega": mio.get("entrega", {})}
         if f == "A":
-            ex = leer_examen()
+            ex = leer_examen(c)
             out.update(intro_a=ex["intro_a"], preguntas=ex["preguntas"])
-        elif f in ("B", "fin"):
+        elif f in ("B", "fin") and c["b"]:
             out.update(parte_b=leer_examen()["parte_b"], archivos=ARCHIVOS_B)
+        elif f == "fin" and mio.get("resp"):   # sin la B: al terminar, el alumno ve su puntaje automático
+            out["nota"] = nota_auto(mio["resp"], leer_examen(c, "clave.json"))
         self.responder(200, out)
 
     def post_entrega(self):
@@ -334,11 +353,18 @@ class H(BaseHTTPRequestHandler):
             if ruta == "/api/panel":                # docente: lista + avance de cada alumno
                 return self.responder(200, {**vista(sala), "avance": {a["id"]: a.get("avance") for a in sala["alumnos"]},
                                             "ahora": time.time()})
+            c = cfg_examen(body.get("ex"))
             if ruta == "/api/examen/panel":         # docente: horario + respuestas de cada uno
                 ahora = time.time()
-                return self.responder(200, {"fase": fase_examen(sala.get("examen"), ahora), "horario": sala.get("examen"),
-                                            "ahora": ahora, "alumnos": [{"id": a["id"], "nombre": a["nombre"],
-                                                                         "examen": a.get("examen")} for a in sala["alumnos"]]})
+                out = {"fase": fase_examen(sala.get(c["k"]), ahora), "horario": sala.get(c["k"]), "ahora": ahora,
+                       "nq": c["nq"], "b": c["b"],
+                       "alumnos": [{"id": a["id"], "nombre": a["nombre"], "examen": a.get(c["k"])} for a in sala["alumnos"]]}
+                if not c["b"]:                      # autocorregido: la clave va solo al docente
+                    out["clave"] = leer_examen(c, "clave.json")
+                    for a in out["alumnos"]:
+                        if a["examen"]:
+                            a["nota"] = nota_auto(a["examen"].get("resp"), out["clave"])
+                return self.responder(200, out)
             if ruta == "/api/examen/bajar":         # docente: un archivo entregado
                 nombre = nombre_archivo(body.get("archivo"))
                 aid = str(body.get("id") or "")
@@ -355,24 +381,26 @@ class H(BaseHTTPRequestHandler):
                 return self.wfile.write(b)
             if ruta == "/api/examen/control":
                 try:
-                    sala["examen"] = control_examen(sala.get("examen"), body.get("accion"), time.time())
+                    if body.get("accion") == "abrir_b" and not c["b"]:
+                        raise ValueError("Este examen no tiene Parte B.")
+                    sala[c["k"]] = control_examen(sala.get(c["k"]), body.get("accion"), time.time(), c["dur"])
                 except ValueError as e:
                     return self.responder(400, {"error": str(e)})
                 guardar(salas)
-                return self.responder(200, {"fase": fase_examen(sala["examen"], time.time()), "horario": sala["examen"]})
+                return self.responder(200, {"fase": fase_examen(sala[c["k"]], time.time()), "horario": sala[c["k"]]})
             if ruta == "/api/examen/guardar":       # alumno: una respuesta de la Parte A (solo con la A abierta)
                 yo = next((a for a in sala["alumnos"] if a["id"] == str(body.get("id") or "")), None)
                 if not yo:
                     return self.responder(404, {"error": "no registrado"})
-                h = sala.get("examen")
+                h = sala.get(c["k"])
                 if fase_examen(h, time.time() - GRACIA) != "A" and fase_examen(h, time.time()) != "A":
                     return self.responder(409, {"error": "La Parte A está cerrada: ya no se guardan cambios."})
                 try:
-                    k, texto = limpiar_respuesta(body)
+                    k, texto = limpiar_respuesta(body, c["nq"])
                     integ = limpiar_integ(body.get("integ"))
                 except (ValueError, TypeError, OverflowError):
                     return self.responder(400, {"error": "respuesta inválida"})
-                ex = yo.setdefault("examen", {"resp": {}})
+                ex = yo.setdefault(c["k"], {"resp": {}})
                 ex["resp"][k] = texto
                 ex["integ"] = integ or ex.get("integ")
                 ex["t"] = time.time()
@@ -470,6 +498,12 @@ def _test():
         control_examen(None, "mas5", 0); assert False
     except ValueError:
         pass
+    ho = control_examen(None, "empezar", 1000, EXAMENES["obs"]["dur"])
+    assert [fase_examen(ho, t) for t in (1000, 1000 + 3599, 1000 + 3600)] == ["A", "A", "fin"]
+    assert fase_examen(control_examen(ho, "mas5", 2000), 1000 + 3700) == "A"
+    assert nota_auto({"1": "a", "2": "V", "3": "x"}, {"1": ["a", 2], "2": ["F", 2], "3": ["b", 2]}) == (2, 6)
+    assert nota_auto(None, {"1": ["a", 2]}) == (0, 2) and cfg_examen("raro") is EXAMENES["noxis"]
+    assert limpiar_respuesta({"q": 38, "texto": "c"}, 38) == ("38", "c")
     assert nombre_archivo(r"C:\x\prueba kevin.ZIP") == "prueba_kevin.ZIP"
     assert nombre_archivo("../../etc/passwd") is None and nombre_archivo("a.exe") is None
     assert nombre_archivo("..main.py") == "main.py" and dir_entregas("general", "../ab").endswith("ab")
