@@ -383,7 +383,8 @@ class H(BaseHTTPRequestHandler):
         sid = self.sala_id(body.get("sala"))
         ruta = self.path.split("?")[0]
         docente = ruta in ("/api/armar", "/api/reiniciar", "/api/quitar", "/api/panel",
-                           "/api/examen/control", "/api/examen/panel", "/api/examen/bajar", "/api/examen/calificar")
+                           "/api/examen/control", "/api/examen/panel", "/api/examen/bajar", "/api/examen/calificar",
+                           "/api/examen/permitir")
         if docente and (not CLAVE or body.get("clave") != CLAVE):
             return self.responder(403, {"error": "clave incorrecta"})
         with LOCK:
@@ -407,6 +408,14 @@ class H(BaseHTTPRequestHandler):
                         if a["examen"]:
                             a["nota"] = nota_auto(a["examen"].get("resp"), out["clave"]["auto"])
                 return self.responder(200, out)
+            if ruta == "/api/examen/permitir":      # docente: deja entrar a alguien que llegó después del cierre del ingreso
+                yo = next((a for a in sala["alumnos"] if a["id"] == str(body.get("id") or "")), None)
+                if not yo or c["b"]:
+                    return self.responder(404, {"error": "no existe"})
+                if not yo.get(c["k"]):
+                    yo[c["k"]] = {"resp": {}, "entro": time.time(), "tarde": True}
+                    guardar(salas)
+                return self.responder(200, {"ok": True})
             if ruta == "/api/examen/calificar":     # docente: puntaje de una pregunta de práctica
                 yo = next((a for a in sala["alumnos"] if a["id"] == str(body.get("id") or "")), None)
                 if not yo or c["b"]:

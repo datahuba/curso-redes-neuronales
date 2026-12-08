@@ -474,7 +474,7 @@ function pintarPanel() {
     if (obs && !a.examen) continue;          // en el Observatorio solo quien entró a responder
     const n = Object.values(r).filter(v => v.trim()).length;
     const man = ex.man || {};
-    t += "<tr><td><details><summary>" + esc(a.nombre) + "</summary>"
+    t += "<tr><td><details><summary>" + esc(a.nombre) + (ex.tarde ? ' <span class="muted">(entró tarde)</span>' : "") + "</summary>"
       + (obs ? "<p><b>Teoría:</b> " + Object.keys(K).sort((x, y) => x - y).map(q => q + "." + (r[q] ? " " + esc(r[q]) + marca(q, r[q]) : ' <span class="muted">—</span>')).join(" · ") + "</p>"
         + Object.keys(M).sort((x, y) => x - y).map(q => "<p><b>" + q + ". Práctica</b> (máx. " + M[q] + ') <input class="pts" type="number" min="0" max="' + M[q] + '" step="0.5" data-cal="' + esc(a.id) + '" data-q="' + q + '" value="' + (man[q] ?? "") + '"></p><pre>' + esc(r[q] || "(sin respuesta)") + "</pre>").join("")
         : Object.keys(r).sort((x, y) => x - y).map(q => "<p><b>" + q + ".</b></p><pre>" + esc(r[q]) + "</pre>").join("")) + "</details></td>"
@@ -484,7 +484,17 @@ function pintarPanel() {
       + "<td>" + (ex.t ? hora(ex.t) : "—") + "</td>" + (obs ? "" : "<td>"
       + (Object.keys(ex.entrega || {}).map(f => '<button data-bajar="' + esc(a.id) + '" data-archivo="' + esc(f) + '">' + esc(f) + "</button>").join(" ") || "—") + "</td>") + "</tr>";
   }
+  const fuera = obs ? d.alumnos.filter(a => !a.examen) : [];   // registrados que todavía no entraron al examen
+  if (fuera.length) t += '</table><h3 style="margin-top:18px">Todavía no entraron (' + fuera.length + ")</h3>"
+    + '<p class="muted">Después de las ' + (d.ingreso ? hora(d.ingreso) : "11:30") + " ya no pueden entrar solos. «Dejar entrar» le abre el examen a esa persona (lo ve en unos segundos, sin recargar) y termina a la misma hora que el resto.</p><table>"
+    + fuera.map(a => "<tr><td>" + esc(a.nombre) + '</td><td><button data-permitir="' + esc(a.id) + '">Dejar entrar</button></td></tr>').join("");
   $("#doc-tabla").innerHTML = t + "</table></div>";
+  document.querySelectorAll("[data-permitir]").forEach(b => b.onclick = async () => {
+    const a = d.alumnos.find(x => x.id === b.dataset.permitir);
+    if (!confirm("¿Dejar entrar al examen a " + a.nombre + "?")) return;
+    try { await api("examen/permitir", { clave: CLAVE, id: a.id }); await panel(); $("#doc-fb").textContent = a.nombre + " ya puede entrar: lo verá en unos segundos."; }
+    catch (e) { $("#doc-fb").textContent = e.message; }
+  });
   document.querySelectorAll("[data-cal]").forEach(inp => inp.onchange = async () => {
     const a = d.alumnos.find(x => x.id === inp.dataset.cal);
     try {
