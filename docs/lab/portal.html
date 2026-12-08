@@ -45,6 +45,41 @@ textarea.largo{min-height:280px}
 .archivo{margin:8px 0 4px}
 .pie{justify-content:space-between;margin-top:12px}
 .pts{width:64px;padding:4px 6px;font:inherit;border:1px solid var(--line);border-radius:8px}
+details pre{white-space:pre-wrap;word-break:break-word}
+.tabla{overflow-x:auto}
+/* ---------- celular ---------- */
+@media (max-width:700px){
+  body{font-size:16px}
+  .wrap{padding:0 12px}
+  main{padding:16px 0 48px}
+  .card{padding:14px;border-radius:14px}
+  h1{font-size:22px}
+  .top .wrap{padding-top:8px;padding-bottom:8px}
+  .reloj{font-size:14px}
+  input[type=text],input[type=password]{min-width:0;width:100%;font-size:16px}
+  .fila > input{flex:1 1 100%}
+  button,.btn{padding:11px 14px}
+  #doc .fila button{flex:1 1 46%}
+  #doc-clave button{flex:1 1 100%}
+  textarea{font-size:16px}
+  .pts{width:90px;font-size:16px;padding:8px}
+  /* tabla del panel → una tarjeta por alumno */
+  #doc-tabla table,#doc-tabla tbody,#doc-tabla tr,#doc-tabla td{display:block;width:100%}
+  #doc-tabla tr:has(th){display:none}
+  #doc-tabla tr{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:10px;background:var(--card)}
+  #doc-tabla td{border:none;padding:3px 0}
+  #doc-tabla td[data-l]{display:flex;justify-content:space-between;gap:12px}
+  #doc-tabla td[data-l]::before{content:attr(data-l);color:var(--muted);font-weight:500}
+  #doc-tabla summary{font-weight:600;font-size:17px;padding:4px 0}
+  #doc-tabla [data-permitir]{width:100%}
+  /* examen: la barra de números en una sola fila que se desliza */
+  .nav{flex-wrap:nowrap;overflow-x:auto;top:52px;padding:10px 12px;-webkit-overflow-scrolling:touch}
+  .nav button{flex:0 0 auto;min-width:42px;padding:8px 6px}
+  .ops label{padding:12px}
+  .pie button{flex:1 1 45%}
+  .caso pre{font-size:11px}
+  .opciones{grid-template-columns:1fr}
+}
 .opcion{border:1px solid var(--line);border-radius:var(--r);padding:22px;background:var(--card);display:flex;flex-direction:column;gap:10px}
 .opcion .tag{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .opcion.hecha{opacity:.45;filter:grayscale(1);pointer-events:none;user-select:none}
@@ -342,6 +377,8 @@ function irA(i) {
   POS = i;
   document.querySelectorAll("#ex-cuerpo .preg1").forEach(d => d.hidden = +d.dataset.pos !== i);
   document.querySelectorAll("#nav [data-pos]").forEach(b => b.classList.toggle("actual", +b.dataset.pos === i));
+  const act = document.querySelector("#nav .actual"), nav = $("#nav");   // en celular la barra se desliza: centrar la actual
+  if (act && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = act.offsetLeft - nav.clientWidth / 2 + act.offsetWidth / 2;
   $("#caso").hidden = ORDEN[i].parte !== "B";
   window.scrollTo(0, 0);
 }
@@ -478,10 +515,10 @@ function pintarPanel() {
       + (obs ? "<p><b>Teoría:</b> " + Object.keys(K).sort((x, y) => x - y).map(q => q + "." + (r[q] ? " " + esc(r[q]) + marca(q, r[q]) : ' <span class="muted">—</span>')).join(" · ") + "</p>"
         + Object.keys(M).sort((x, y) => x - y).map(q => "<p><b>" + q + ". Práctica</b> (máx. " + M[q] + ') <input class="pts" type="number" min="0" max="' + M[q] + '" step="0.5" data-cal="' + esc(a.id) + '" data-q="' + q + '" value="' + (man[q] ?? "") + '"></p><pre>' + esc(r[q] || "(sin respuesta)") + "</pre>").join("")
         : Object.keys(r).sort((x, y) => x - y).map(q => "<p><b>" + q + ".</b></p><pre>" + esc(r[q]) + "</pre>").join("")) + "</details></td>"
-      + (obs ? "<td><b>" + (a.nota ? a.nota[0] + " / " + a.nota[1] : "—") + '</b></td><td id="pra-' + esc(a.id) + '">' + practica(man, M) + '</td><td id="tot-' + esc(a.id) + '"><b>' + total(a.nota, man, M) + "</b></td>" : "")
-      + "<td>" + n + "/" + d.nq + "</td><td" + (g.salidas ? ' class="alerta"' : "") + ">" + (g.salidas || 0) + (g.fuera ? " (" + mmss(g.fuera) + " fuera)" : "") + "</td>"
-      + "<td" + (g.pegados || g.copias ? ' class="alerta"' : "") + ">" + (g.pegados || 0) + " / " + (g.copias || 0) + "</td>"
-      + "<td>" + (ex.t ? hora(ex.t) : "—") + "</td>" + (obs ? "" : "<td>"
+      + (obs ? '<td data-l="Teoría"><b>' + (a.nota ? a.nota[0] + " / " + a.nota[1] : "—") + '</b></td><td data-l="Práctica" id="pra-' + esc(a.id) + '">' + practica(man, M) + '</td><td data-l="Total" id="tot-' + esc(a.id) + '"><b>' + total(a.nota, man, M) + "</b></td>" : "")
+      + '<td data-l="Respondidas">' + n + "/" + d.nq + '</td><td data-l="Salidas"' + (g.salidas ? ' class="alerta"' : "") + ">" + (g.salidas || 0) + (g.fuera ? " (" + mmss(g.fuera) + " fuera)" : "") + "</td>"
+      + '<td data-l="Pegar / copiar"' + (g.pegados || g.copias ? ' class="alerta"' : "") + ">" + (g.pegados || 0) + " / " + (g.copias || 0) + "</td>"
+      + '<td data-l="Último guardado">' + (ex.t ? hora(ex.t) : "—") + "</td>" + (obs ? "" : '<td data-l="Entrega B">'
       + (Object.keys(ex.entrega || {}).map(f => '<button data-bajar="' + esc(a.id) + '" data-archivo="' + esc(f) + '">' + esc(f) + "</button>").join(" ") || "—") + "</td>") + "</tr>";
   }
   const fuera = obs ? d.alumnos.filter(a => !a.examen) : [];   // registrados que todavía no entraron al examen
